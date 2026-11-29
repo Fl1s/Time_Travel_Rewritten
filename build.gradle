@@ -1,4 +1,4 @@
-task openBuildDirFabric {
+tasks.register('openBuildDirFabric') {
     doLast {
         if (System.properties['os.name'].toString().toLowerCase().contains('windows')) {
             def buildDir = file("${project.projectDir}/fabric/build/libs").absolutePath
@@ -10,7 +10,7 @@ task openBuildDirFabric {
     }
 }
 
-task openBuildDirNeoForge {
+tasks.register('openBuildDirNeoForge') {
     doLast {
         if (System.properties['os.name'].toString().toLowerCase().contains('windows')) {
             def buildDir = file("${project.projectDir}/neoforge/build/libs").absolutePath
@@ -31,32 +31,30 @@ subprojects {
 
     processResources {
         var replaceProperties =
-                [
-                        "mod_id"                                : mod_id,
-                        "mod_version"                           : mod_version,
-                        "mod_name"                              : mod_name,
-                        "mod_description"                       : mod_description,
-                        "mod_author_1"                          : mod_author_1,
-                        "mod_author_2"                          : mod_author_2,
-                        "mod_author_3"                          : mod_author_3,
-                        "mod_homepage"                          : mod_homepage,
-                        "mod_source"                            : mod_source,
-                        "mod_issues"                            : mod_issues,
-                        "mod_license"                           : mod_license,
-                        "mod_mocap_version"                     : mod_mocap_version,
+                ["mod_id"                       : mod_id,
+                 "mod_version"                  : mod_version,
+                 "mod_name"                     : mod_name,
+                 "mod_description"              : mod_description,
+                 "mod_author_1"                 : mod_author_1,
+                 "mod_author_2"                 : mod_author_2,
+                 "mod_author_3"                 : mod_author_3,
+                 "mod_homepage"                 : mod_homepage,
+                 "mod_source"                   : mod_source,
+                 "mod_issues"                   : mod_issues,
+                 "mod_license"                  : mod_license,
+                 "mod_mocap_version"            : mod_mocap_version,
 
-                        "maven_group"                           : maven_group,
-                        "archives_name"                         : archives_name,
+                 "maven_group"                  : maven_group,
+                 "archives_name"                : archives_name,
 
-                        "minecraft_version"                     : minecraft_version,
+                 "minecraft_version"            : minecraft_version,
 
-                        "voicechat_version"                     : voicechat_version,
-                        "voicechat_interaction_version"         : voicechat_interaction_version,
+                 "voicechat_version"            : voicechat_version,
+                 "voicechat_interaction_version": voicechat_interaction_version,
 
-                        "fabric_loader_version"                 : fabric_loader_version,
-                        "fabric_api_version"                    : fabric_api_version,
-                        "neoforge_version"                      : neoforge_version,
-                ]
+                 "fabric_loader_version"        : fabric_loader_version,
+                 "fabric_api_version"           : fabric_api_version,
+                 "neoforge_version"             : neoforge_version,]
 
         filesMatching(["pack.mcmeta", "fabric.mod.json", "META-INF/neoforge.mods.toml", "*.mixins.json"]) {
             expand replaceProperties
@@ -75,10 +73,9 @@ subprojects {
     }
 
     if (project.name in ["fabric", "neoforge"]) {
-        dependencies
-            {
-                compileOnly project(":common")
-            }
+        dependencies {
+            compileOnly project(":common")
+        }
 
         processResources { from project(":common").sourceSets.main.resources }
         tasks.named("compileJava", JavaCompile) { source project(":common").sourceSets.main.allSource }

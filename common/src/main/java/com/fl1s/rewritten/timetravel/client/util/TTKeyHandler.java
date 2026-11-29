@@ -1,8 +1,11 @@
 package com.fl1s.rewritten.timetravel.client.util;
 
 import com.fl1s.rewritten.timetravel.TimeTravel;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import org.lwjgl.glfw.GLFW;
@@ -39,4 +42,16 @@ public class TTKeyHandler {
         keyToggle = new KeyMapping(TOGGLE, GLFW.GLFW_KEY_BACKSLASH, CATEGORY);
         event.register(keyToggle);
     }
+
+    private static boolean isNotReleased(InputEvent.Key event){
+        return event.getAction() != 0;
+    }
+
+    @SubscribeEvent
+    public static void onKeyInput (InputEvent.Key event){
+        InputConstants.Key input = InputConstants.getKey(event.getKey(), event.getScanCode());
+
+
+    }
+
 }
