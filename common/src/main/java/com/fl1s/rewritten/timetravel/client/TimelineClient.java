@@ -107,7 +107,7 @@ public final class TimelineClient {
             } else {
                 returnTick = displayTick;
                 history.add(new JumpRecord(displayTick, payload.tick()));
-                if (history.size() > 50) history.remove(0);
+                if (history.size() > 50) history.removeFirst();
             }
         }
         synced = true;
