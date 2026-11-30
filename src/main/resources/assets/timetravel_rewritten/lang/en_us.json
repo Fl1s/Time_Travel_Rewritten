@@ -50,5 +50,49 @@
   "subtitles.timetravel_rewritten.travel_forward": "Time travel jump forward",
   "subtitles.timetravel_rewritten.travel_back": "Time travel jump backward",
   "subtitles.timetravel_rewritten.aspect_travel_forward": "Aspect time travel jump forward",
-  "subtitles.timetravel_rewritten.aspect_travel_back": "Aspect time travel jump backward"
+  "subtitles.timetravel_rewritten.aspect_travel_back": "Aspect time travel jump backward",
+
+  "timetravel_rewritten.configuration.display": "Display",
+  "timetravel_rewritten.configuration.showTimelineInfo": "Show Timeline Info",
+  "timetravel_rewritten.configuration.displayTimeInTicks": "Display Time in Ticks",
+  "timetravel_rewritten.configuration.hudScale": "HUD Scale",
+  "timetravel_rewritten.configuration.hudAtBottom": "HUD at Bottom",
+  "timetravel_rewritten.configuration.compactHud": "Compact HUD",
+  "timetravel_rewritten.configuration.isDarkHud": "Is Dark HUD",
+  "timetravel_rewritten.configuration.maxHistorySize": "Max History Size",
+
+  "timetravel_rewritten.configuration.voice": "Voice",
+  "timetravel_rewritten.configuration.showPlayerVoiceIcon": "Show Player Voice Icon",
+  "timetravel_rewritten.configuration.trackVoice": "Track Voice",
+  "timetravel_rewritten.configuration.voiceInteractionEnabled": "Voice Interaction Enabled",
+  "timetravel_rewritten.configuration.voiceInteractionThresholdDb": "Voice Interaction ThresholdDB",
+  "timetravel_rewritten.configuration.voiceInteractionCooldownTicks": "Voice Interaction Cooldown Ticks",
+  "timetravel_rewritten.configuration.voiceAudioDistance": "Voice Audio Distance",
+
+  "timetravel_rewritten.configuration.past self": "Past Self",
+  "timetravel_rewritten.configuration.knightOfTimeMode": "Knight of Time",
+  "timetravel_rewritten.configuration.flowerManMode": "Flower Man Mode",
+
+  "timetravel_rewritten.configuration.chat": "Chat",
+  "timetravel_rewritten.configuration.showTimelineMessages": "Show Timeline Messages",
+
+  "timetravel_rewritten.configuration.timeline": "Timeline",
+  "timetravel_rewritten.configuration.syncDayTime": "Sync Day Time",
+  "timetravel_rewritten.configuration.jumpRequiresOp": "Jump Requires OP",
+  "timetravel_rewritten.configuration.maxJumpTicks": "Max Jump Ticks",
+  "timetravel_rewritten.configuration.jumpCooldownTicks": "Jump Cooldown Ticks",
+  "timetravel_rewritten.configuration.chainDeath": "Chain Death",
+
+  "timetravel_rewritten.configuration.recording": "Recording",
+  "timetravel_rewritten.configuration.trackItems": "Track Items",
+  "timetravel_rewritten.configuration.entityTrackingDistance": "Entity Tracking Distance",
+  "timetravel_rewritten.configuration.trackChat": "Track Chat",
+  "timetravel_rewritten.configuration.hurtPastSelves": "Hurt Past Selves",
+
+  "timetravel_rewritten.configuration.clones": "Clones",
+  "timetravel_rewritten.configuration.cloneLookaheadTicks": "Clone Lookahead Ticks",
+
+
+  "timetravel_rewritten.configuration.sounds": "Sounds",
+  "timetravel_rewritten.configuration.oldSfx": "Old SFX"
 }
