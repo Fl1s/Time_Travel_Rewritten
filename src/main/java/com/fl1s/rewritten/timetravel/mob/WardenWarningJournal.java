@@ -31,7 +31,7 @@ public final class WardenWarningJournal {
         public int visit;
     }
 
-    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten_warden_warnings.json", new TypeToken<ArrayList<Entry>>() {
+    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten/warden_warnings.json", new TypeToken<ArrayList<Entry>>() {
     }.getType(), e -> e.tick, e -> e.seq, e -> e.visit);
 
     private static final Map<UUID, List<Entry>> byPlayer = new HashMap<>();

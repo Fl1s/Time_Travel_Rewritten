@@ -68,7 +68,7 @@ public final class WardenEventJournal {
     private record Pending(long at, UUID uuid, String dim, int anim, int elapsed) {
     }
 
-    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten_warden_events.json", new TypeToken<ArrayList<Entry>>() {
+    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten/warden_events.json", new TypeToken<ArrayList<Entry>>() {
     }.getType(), e -> e.tick, e -> e.seq, e -> e.visit);
 
     private static final List<Pending> pending = new ArrayList<>();

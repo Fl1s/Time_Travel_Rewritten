@@ -59,7 +59,7 @@ public final class EntityJournal {
     private record CloudRef(String dim, long tick) {
     }
 
-    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten_entities.json", new TypeToken<ArrayList<Entry>>() {
+    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten/entities.json", new TypeToken<ArrayList<Entry>>() {
     }.getType(), e -> e.tick, e -> e.seq, e -> e.visit);
 
     private static final Map<UUID, CloudRef> clouds = new HashMap<>();

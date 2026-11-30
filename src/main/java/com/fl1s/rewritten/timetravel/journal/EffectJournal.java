@@ -56,7 +56,7 @@ public final class EffectJournal {
     }
 
     private static final Map<ResourceLocation, String> SOUND_IDS = new ConcurrentHashMap<>();
-    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten_effects.json", new TypeToken<ArrayList<Entry>>() {
+    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten/effects.json", new TypeToken<ArrayList<Entry>>() {
     }.getType(), e -> e.tick, e -> e.seq, e -> e.visit);
 
     private static boolean replaying = false;

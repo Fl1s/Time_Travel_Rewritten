@@ -46,7 +46,7 @@ public final class VehicleSpawnJournal {
         public int endVisit = -1;
     }
 
-    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten_vehicle_spawns.json", new TypeToken<ArrayList<Entry>>() {
+    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten/vehicle_spawns.json", new TypeToken<ArrayList<Entry>>() {
     }.getType(), e -> e.tick, e -> e.seq, e -> e.visit);
 
     private static boolean reviving = false;

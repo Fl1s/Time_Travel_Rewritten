@@ -70,11 +70,11 @@ public final class MobTrailJournal {
         }
 
         long lastTick() {
-            return Math.max(end, samples.isEmpty() ? -1 : samples.get(samples.size() - 1).tick);
+            return Math.max(end, samples.isEmpty() ? -1 : samples.getLast().tick);
         }
 
         long firstTick() {
-            return samples.isEmpty() ? Long.MAX_VALUE : samples.get(0).tick;
+            return samples.isEmpty() ? Long.MAX_VALUE : samples.getFirst().tick;
         }
     }
 
@@ -674,7 +674,7 @@ public final class MobTrailJournal {
     }
 
     private static Path file() {
-        return TimeTravel.worldFolder.resolve("timetravel_rewritten_mob_trails.json");
+        return TimeTravel.worldFolder.resolve("timetravel_rewritten/mob_trails.json");
     }
 
     public static void load() {

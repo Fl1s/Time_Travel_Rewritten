@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.21.1-0.13.0 - tba]
+
+### Changed
+
+- Mod data files now use 'timetravel_rewritten' folder instead of the world's root folder 
+
 ## [1.21.1-0.12.1] - 2026-11-30
 
 ### Added

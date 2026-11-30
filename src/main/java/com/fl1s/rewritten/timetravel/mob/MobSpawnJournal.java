@@ -39,7 +39,7 @@ public final class MobSpawnJournal {
     private static final PriorityQueue<Entry> pendingDespawns = new PriorityQueue<>(Comparator.comparingLong((Entry e) -> e.despawnTick).thenComparingLong(e -> e.seq));
 
     private static final Journal<Entry> STORE = new Journal<>(
-            "timetravel_rewritten_mob_spawns.json",
+            "timetravel_rewritten/mob_spawns.json",
             new TypeToken<ArrayList<Entry>>() {}.getType(),
             e -> e.tick, e -> e.seq, e -> e.visit);
 

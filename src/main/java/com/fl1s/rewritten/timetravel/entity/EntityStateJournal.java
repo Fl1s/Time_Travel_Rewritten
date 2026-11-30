@@ -47,7 +47,7 @@ public final class EntityStateJournal {
         transient CompoundTag parsed;
     }
 
-    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten_entity_states.json",
+    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten/entity_states.json",
             new TypeToken<ArrayList<Entry>>() {}.getType(), e -> e.tick, e -> e.seq, e -> e.visit);
 
     private static final Map<UUID, List<Entry>> byUuid = new HashMap<>();

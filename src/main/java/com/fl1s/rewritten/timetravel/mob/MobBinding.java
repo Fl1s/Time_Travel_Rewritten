@@ -79,7 +79,7 @@ public final class MobBinding {
     }
 
     private static Path file() {
-        return TimeTravel.worldFolder.resolve("timetravel_rewritten_bindings.json");
+        return TimeTravel.worldFolder.resolve("timetravel_rewritten/bindings.json");
     }
 
     public static void load() {

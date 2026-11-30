@@ -332,7 +332,7 @@ public final class AudioPersistence {
     /* ------------- PATH HELPERS ------------- */
 
     private static Path getBaseDir() {
-        return TimeTravel.worldFolder.resolve("timetravel_rewritten_audio");
+        return TimeTravel.worldFolder.resolve("timetravel_rewritten/audio");
     }
 
     private static Path getPlayerDir(String playerName) {

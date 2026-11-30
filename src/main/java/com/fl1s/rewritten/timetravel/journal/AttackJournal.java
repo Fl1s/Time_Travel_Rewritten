@@ -26,7 +26,7 @@ public final class AttackJournal {
         public String dim;
     }
 
-    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten_attacks.json", new TypeToken<ArrayList<Entry>>() {
+    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten/attacks.json", new TypeToken<ArrayList<Entry>>() {
     }.getType(), e -> e.tick, e -> e.seq, e -> e.visit);
 
     public static void record(long tick, int visit, String dim, int comboCount, boolean isSneaking, int selectedSlot, int cursorTarget, int[] entityIds) {

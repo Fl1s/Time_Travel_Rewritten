@@ -51,7 +51,7 @@ import java.util.function.BiConsumer;
 public class TimeTravel {
 	public static final String MOD_ID = "timetravel_rewritten";
 	public static final Logger TIMELINE_LOGGER = LoggerFactory.getLogger("TimeTravel");
-	public static final boolean DEBUG = Boolean.getBoolean("timetravel.debug");
+	public static final boolean DEBUG = Boolean.getBoolean("timetravel_rewritten/timetravel.debug");
 	public static MinecraftServer server;
 	public static ServerLevel serverLevel;
 	public static boolean isDarkHud;

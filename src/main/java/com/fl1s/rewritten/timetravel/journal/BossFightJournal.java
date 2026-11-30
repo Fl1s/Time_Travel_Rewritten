@@ -52,7 +52,7 @@ public final class BossFightJournal {
         public String respawn;
     }
 
-    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten_boss_fights.json", new TypeToken<ArrayList<Entry>>() {
+    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten/boss_fights.json", new TypeToken<ArrayList<Entry>>() {
     }.getType(), e -> e.tick, e -> e.seq, e -> e.visit);
 
     private static final Set<UUID> known = new HashSet<>();

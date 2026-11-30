@@ -53,7 +53,7 @@ public final class EntityContainerJournal {
     }
 
     private static final Journal<Entry> STORE = new Journal<>(
-            "timetravel_rewritten_entity_containers.json",
+            "timetravel_rewritten/entity_containers.json",
             new TypeToken<ArrayList<Entry>>() {
             }.getType(),
             e -> e.tick, e -> e.seq, e -> e.visit);
