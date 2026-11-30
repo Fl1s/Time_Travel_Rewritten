@@ -1,10 +1,7 @@
 package com.fl1s.rewritten.timetravel.client;
 
 import com.fl1s.rewritten.timetravel.TimeTravel;
-import com.fl1s.rewritten.timetravel.net.JumpRequestPayload;
-import com.fl1s.rewritten.timetravel.net.TimelineNet;
-import com.fl1s.rewritten.timetravel.net.TimelineSyncPayload;
-import com.fl1s.rewritten.timetravel.net.ToggleTimelinePayload;
+import com.fl1s.rewritten.timetravel.net.*;
 import com.fl1s.rewritten.timetravel.util.TimeFormat;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -116,6 +113,16 @@ public final class TimelineClient {
             previewTick = NO_PREVIEW;
             previewVisual = NO_PREVIEW;
         }
+    }
+
+    public static void onSyncHistory(TimelineHistoryPayload payload) {
+        history.clear();
+        long[] a = payload.jumps();
+        for (int i = 0; i + 1 < a.length; i += 2) {
+            history.add(new JumpRecord(a[i], a[i + 1]));
+        }
+        returnTick = history.isEmpty() ? NO_PREVIEW : history.getLast().from();
+        synced = true;
     }
 
     public static void onClearChat() {

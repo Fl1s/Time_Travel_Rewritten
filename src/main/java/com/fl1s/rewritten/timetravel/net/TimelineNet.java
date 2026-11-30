@@ -41,6 +41,8 @@ public final class TimelineNet {
 
         registrar.playToClient(ClearChatPayload.TYPE, ClearChatPayload.CODEC, (payload, context) -> context.enqueueWork(TimelineClient::onClearChat));
 
+        registrar.playToClient(TimelineHistoryPayload.TYPE, TimelineHistoryPayload.CODEC, (payload, context) -> context.enqueueWork(() -> TimelineClient.onSyncHistory(payload)));
+
         registrar.playToServer(ToggleTimelinePayload.TYPE, ToggleTimelinePayload.CODEC, (payload, context) -> context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer player) {
                 TimelineNet.handleToggleRequest(player);

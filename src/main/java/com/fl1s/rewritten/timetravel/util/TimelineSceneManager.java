@@ -3,6 +3,7 @@ package com.fl1s.rewritten.timetravel.util;
 import com.fl1s.rewritten.timetravel.TimeTravel;
 import com.fl1s.rewritten.timetravel.TimeTravelConfig;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
+import com.fl1s.rewritten.timetravel.data.Visit;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.phys.Vec3;
 
@@ -47,6 +48,33 @@ public class TimelineSceneManager {
             playerSceneNames.add(getPlayerSceneName(player.getName()));
         }
         return playerSceneNames;
+    }
+
+    public long[] buildJumpHistory() {
+        List<long[]> pairs = new ArrayList<>();
+        for (PlayerData pd : recordingPlayers.values()) {
+            List<Visit> all = new ArrayList<>(pd.getVisits());
+            if (pd.getCurrentVisit() != null) all.add(pd.getCurrentVisit());
+            for (int i = 0; i + 1 < all.size(); i++) {
+                Visit prev = all.get(i);
+                Visit next = all.get(i + 1);
+                if (prev.departDir != 0 || next.arrivalDir != 0) {
+                    pairs.add(new long[]{prev.endTick, next.startTick});
+                }
+            }
+        }
+        Set<String> seen = new HashSet<>();
+        List<long[]> uniq = new ArrayList<>();
+        for (long[] p : pairs) {
+            if (seen.add(p[0] + ":" + p[1])) uniq.add(p);
+        }
+        uniq.sort(Comparator.comparingLong(a -> a[0]));
+        long[] arr = new long[uniq.size() * 2];
+        for (int i = 0; i < uniq.size(); i++) {
+            arr[i * 2] = uniq.get(i)[0];
+            arr[i * 2 + 1] = uniq.get(i)[1];
+        }
+        return arr;
     }
 
     public void forEachPlayerSceneName(Consumer<String> action) {
