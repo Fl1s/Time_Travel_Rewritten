@@ -5,7 +5,7 @@ import com.fl1s.rewritten.timetravel.clone.CloneManager;
 import com.fl1s.rewritten.timetravel.compat.VoicechatInteractionCompat;
 import com.fl1s.rewritten.timetravel.compat.anim.AnimRelay;
 import com.fl1s.rewritten.timetravel.compat.anim.AttackRelay;
-import com.fl1s.rewritten.timetravel.compat.anim.BetterCombatIdleRelay;
+import com.fl1s.rewritten.timetravel.config.TimeTravelConfigNeoForge;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.data.TimelineSession;
 import com.fl1s.rewritten.timetravel.journal.BlockJournal;
@@ -18,6 +18,7 @@ import com.fl1s.rewritten.timetravel.net.TimelineSyncPayload;
 import com.fl1s.rewritten.timetravel.data.Clones;
 import com.fl1s.rewritten.timetravel.data.Skin;
 import com.fl1s.rewritten.timetravel.util.TimelineSceneManager;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -26,6 +27,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -38,6 +47,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
 
+@Mod(TimeTravel.MOD_ID)
 public class TimeTravel {
 	public static final String MOD_ID = "timetravel_rewritten";
 	public static final Logger TIMELINE_LOGGER = LoggerFactory.getLogger("TimeTravel");
@@ -94,6 +104,26 @@ public class TimeTravel {
 	private static List<ServerPlayer> playersSnapshot;
 	private static long playersSnapshotTick = -1;
 	private static int playersSnapshotActiveCount;
+
+	public TimeTravel(IEventBus modEventBus, ModContainer modContainer) {
+		TIMELINE_LOGGER.info("Initializing TimeTravel mod");
+
+		modContainer.registerConfig(ModConfig.Type.SERVER, TimeTravelConfigNeoForge.SERVER_SPEC);
+
+		ModList modList = ModList.get();
+		voiceChatLoaded = modList.isLoaded("voicechat");
+		voiceInteractionLoaded = modList.isLoaded("vcinteraction");
+
+		if (voiceInteractionLoaded) {
+			DeferredRegister<GameEvent> gameEvents = DeferredRegister.create(Registries.GAME_EVENT, MOD_ID);
+			gameEvents.register("voice", () -> new GameEvent(16));
+			gameEvents.register(modEventBus);
+		}
+
+		init();
+		modEventBus.addListener(TimelineNet::registerPayloads);
+		TimelineNet.toPlayerSender = PacketDistributor::sendToPlayer;
+	}
 
 	public static void invalidatePlayersSnapshot() {
 		playersSnapshotTick = -1;

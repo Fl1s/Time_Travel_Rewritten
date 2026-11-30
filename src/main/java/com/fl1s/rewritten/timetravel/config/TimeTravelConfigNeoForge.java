@@ -1,7 +1,6 @@
-package com.fl1s.rewritten.timetravel;
+package com.fl1s.rewritten.timetravel.config;
 
-import com.fl1s.rewritten.timetravel.config.ConfigOption;
-import com.fl1s.rewritten.timetravel.config.ConfigOptions;
+import com.fl1s.rewritten.timetravel.TimeTravel;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;

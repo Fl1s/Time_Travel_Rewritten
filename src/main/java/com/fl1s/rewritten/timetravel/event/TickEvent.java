@@ -1,4 +1,4 @@
-package com.fl1s.rewritten.timetravel.events;
+package com.fl1s.rewritten.timetravel.event;
 
 import com.fl1s.rewritten.timetravel.TimeTravel;
 

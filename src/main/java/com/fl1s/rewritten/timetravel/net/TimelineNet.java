@@ -1,5 +1,7 @@
 package com.fl1s.rewritten.timetravel.net;
 
+import com.fl1s.rewritten.timetravel.client.CloneVanishFx;
+import com.fl1s.rewritten.timetravel.client.TimelineClient;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.util.TimeFormat;
 import com.fl1s.rewritten.timetravel.TimeTravel;
@@ -7,14 +9,50 @@ import com.fl1s.rewritten.timetravel.mocap.MocapAdapter;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 public final class TimelineNet {
-    private TimelineNet() {}
+    private TimelineNet() {
+    }
+
     public static BiConsumer<ServerPlayer, CustomPacketPayload> toPlayerSender;
     public static Consumer<CustomPacketPayload> toServerSender;
+
+    public static void registerPayloads(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar registrar = event.registrar("1").optional();
+
+        registrar.playToClient(TimelineSyncPayload.TYPE, TimelineSyncPayload.CODEC, (payload, context) -> context.enqueueWork(() -> TimelineClient.onSync(payload)));
+
+        registrar.playToClient(CloneVanishPayload.TYPE, CloneVanishPayload.CODEC, (payload, context) -> context.enqueueWork(() -> CloneVanishFx.handle(payload)));
+
+        registrar.playToClient(CloneAppearPayload.TYPE, CloneAppearPayload.CODEC, (payload, context) -> context.enqueueWork(() -> CloneVanishFx.handleAppear(payload)));
+
+        registrar.playToClient(HurtFlashPayload.TYPE, HurtFlashPayload.CODEC, (payload, context) -> context.enqueueWork(() -> HurtFlashClient.handle(payload)));
+
+        registrar.playToClient(WardenAnimPayload.TYPE, WardenAnimPayload.CODEC, (payload, context) -> context.enqueueWork(() -> WardenAnimClient.handle(payload)));
+
+        registrar.playToClient(DragonDeathPayload.TYPE, DragonDeathPayload.CODEC, (payload, context) -> context.enqueueWork(() -> DragonDeathClient.handle(payload)));
+
+        registrar.playToClient(StopDragonSoundPayload.TYPE, StopDragonSoundPayload.CODEC, (payload, context) -> context.enqueueWork(DragonDeathClient::stopDeathSound));
+
+        registrar.playToClient(ClearChatPayload.TYPE, ClearChatPayload.CODEC, (payload, context) -> context.enqueueWork(TimelineClient::onClearChat));
+
+        registrar.playToServer(ToggleTimelinePayload.TYPE, ToggleTimelinePayload.CODEC, (payload, context) -> context.enqueueWork(() -> {
+            if (context.player() instanceof ServerPlayer player) {
+                TimelineNet.handleToggleRequest(player);
+            }
+        }));
+
+        registrar.playToServer(JumpRequestPayload.TYPE, JumpRequestPayload.CODEC, (payload, context) -> context.enqueueWork(() -> {
+            if (context.player() instanceof ServerPlayer player) {
+                TimelineNet.handleJumpRequest(player, payload.targetTick());
+            }
+        }));
+    }
 
     public static void sendToPlayer(ServerPlayer player, CustomPacketPayload payload) {
         if (toPlayerSender == null) return;

@@ -1,4 +1,4 @@
-package com.fl1s.rewritten.timetravel.events;
+package com.fl1s.rewritten.timetravel.event;
 
 import net.minecraft.server.level.ServerPlayer;
 
