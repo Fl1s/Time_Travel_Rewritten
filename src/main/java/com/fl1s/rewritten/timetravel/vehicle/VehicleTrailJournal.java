@@ -207,7 +207,7 @@ public final class VehicleTrailJournal {
     }
 
     private static Path file() {
-        return TimeTravel.worldFolder.resolve("timetravel_rewritten_vehicle_trails.json");
+        return TimeTravel.worldFolder.resolve("timetravel_rewritten/vehicle_trails.json");
     }
 
     public static void load() {

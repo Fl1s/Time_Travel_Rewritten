@@ -45,7 +45,7 @@ public final class MobEventJournal {
     }
 
     private static final Journal<Entry> STORE = new Journal<>(
-            "timetravel_rewritten_mob_events.json",
+            "timetravel_rewritten/mob_events.json",
             new TypeToken<ArrayList<Entry>>() {}.getType(),
             e -> e.tick, e -> e.seq, e -> e.visit);
 

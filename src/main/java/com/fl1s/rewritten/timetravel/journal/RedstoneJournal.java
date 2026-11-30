@@ -50,7 +50,7 @@ public final class RedstoneJournal {
         public int visit;
     }
 
-    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten_redstone.json", new TypeToken<ArrayList<Entry>>() {
+    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten/redstone.json", new TypeToken<ArrayList<Entry>>() {
     }.getType(), e -> e.tick, e -> e.seq, e -> e.visit);
 
     private static final Map<Long, Entry> pendingByKey = new HashMap<>();

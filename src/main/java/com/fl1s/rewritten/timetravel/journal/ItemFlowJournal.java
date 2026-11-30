@@ -51,7 +51,7 @@ public final class ItemFlowJournal {
     }
 
     private static final Journal<Entry> STORE = new Journal<>(
-            "timetravel_rewritten_item_flow.json",
+            "timetravel_rewritten/item_flow.json",
             new TypeToken<ArrayList<Entry>>() {}.getType(),
             e -> e.tick, e -> e.seq, e -> e.visit);
 

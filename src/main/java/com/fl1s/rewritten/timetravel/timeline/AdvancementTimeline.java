@@ -28,7 +28,7 @@ public final class AdvancementTimeline {
         String advancement;
     }
 
-    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten_advancements.json", new TypeToken<ArrayList<Entry>>() {
+    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten/advancements.json", new TypeToken<ArrayList<Entry>>() {
     }.getType(), e -> e.tick, e -> e.seq, e -> e.visit);
 
     public static boolean isClone(ServerPlayer p) {

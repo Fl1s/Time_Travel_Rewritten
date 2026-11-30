@@ -61,7 +61,7 @@ public class TimeTravelConfig {
     private static Path configPath;
 
     public static TimeTravelConfig load(Path configDir) {
-        configPath = configDir.resolve("timetravel_rewritten.json");
+        configPath = configDir.resolve("timetravel_rewritten/timetravel.json");
         TimeTravelConfig config = null;
 
         if (Files.exists(configPath)) {

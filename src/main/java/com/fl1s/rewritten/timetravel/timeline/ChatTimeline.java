@@ -29,7 +29,7 @@ public final class ChatTimeline {
         String text;
     }
 
-    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten_chat.json", new TypeToken<ArrayList<Entry>>() {
+    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten/timetravel_rewritten_chat.json", new TypeToken<ArrayList<Entry>>() {
     }.getType(), e -> e.tick, e -> e.seq, e -> e.visit);
 
     public record Line(long tick, long seq, Component text) {

@@ -51,7 +51,7 @@ public final class ProjectileJournal {
         public float yRot, xRot;
     }
 
-    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten_projectiles.json", new TypeToken<ArrayList<Entry>>() {
+    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten/projectiles.json", new TypeToken<ArrayList<Entry>>() {
     }.getType(), e -> e.tick, e -> e.seq, e -> e.visit);
 
     private static final Set<UUID> tracked = new HashSet<>();

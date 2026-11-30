@@ -13,6 +13,7 @@ import com.fl1s.rewritten.timetravel.journal.JournalRegistry;
 import com.fl1s.rewritten.timetravel.mob.MobBinding;
 import com.fl1s.rewritten.timetravel.mob.MobTrailJournal;
 import com.fl1s.rewritten.timetravel.mocap.MocapAdapter;
+import com.fl1s.rewritten.timetravel.net.TimelineHistoryPayload;
 import com.fl1s.rewritten.timetravel.net.TimelineNet;
 import com.fl1s.rewritten.timetravel.net.TimelineSyncPayload;
 import com.fl1s.rewritten.timetravel.data.Clones;
@@ -51,7 +52,7 @@ import java.util.function.BiConsumer;
 public class TimeTravel {
 	public static final String MOD_ID = "timetravel_rewritten";
 	public static final Logger TIMELINE_LOGGER = LoggerFactory.getLogger("TimeTravel");
-	public static final boolean DEBUG = Boolean.getBoolean("timetravel.debug");
+	public static final boolean DEBUG = Boolean.getBoolean("timetravel_rewritten/timetravel.debug");
 	public static MinecraftServer server;
 	public static ServerLevel serverLevel;
 	public static boolean isDarkHud;
@@ -224,6 +225,7 @@ public class TimeTravel {
 			}
 		}
 		sendSync(player);
+		sendHistoryTo(player);
 	}
 
 	public static void onPlayerLeft(PlayerData pd) {
@@ -311,6 +313,20 @@ public class TimeTravel {
 	public static void broadcastSync() {
 		if (server == null) return;
 		TimelineSyncPayload payload = new TimelineSyncPayload(timelineTick, isLooping, displayTimeInTicks, showTimelineInfo);
+		for (ServerPlayer player : playersSnapshot()) {
+			if (isClone(player)) continue;
+			TimelineNet.sendToPlayer(player, payload);
+		}
+	}
+
+	public static void sendHistoryTo(ServerPlayer player) {
+		if (timelineSceneManager == null) return;
+		TimelineNet.sendToPlayer(player, new TimelineHistoryPayload(timelineSceneManager.buildJumpHistory()));
+	}
+
+	public static void broadcastHistory() {
+		if (server == null || timelineSceneManager == null) return;
+		TimelineHistoryPayload payload = new TimelineHistoryPayload(timelineSceneManager.buildJumpHistory());
 		for (ServerPlayer player : playersSnapshot()) {
 			if (isClone(player)) continue;
 			TimelineNet.sendToPlayer(player, payload);

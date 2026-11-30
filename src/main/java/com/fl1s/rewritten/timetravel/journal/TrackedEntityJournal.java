@@ -62,7 +62,7 @@ public final class TrackedEntityJournal {
         public float yRot, xRot;
     }
 
-    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten_tracked_entities.json", new TypeToken<ArrayList<Entry>>() {
+    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten/tracked_entities.json", new TypeToken<ArrayList<Entry>>() {
     }.getType(), e -> e.tick, e -> e.seq, e -> e.visit);
 
     private static final Set<UUID> tracked = new HashSet<>();

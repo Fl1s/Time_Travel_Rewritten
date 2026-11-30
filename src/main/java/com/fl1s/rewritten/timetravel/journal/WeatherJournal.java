@@ -35,7 +35,7 @@ public final class WeatherJournal {
     }
 
     private static final Journal<Entry> STORE = new Journal<>(
-            "timetravel_rewritten_weather.json",
+            "timetravel_rewritten/weather.json",
             new TypeToken<ArrayList<Entry>>() {}.getType(),
             e -> e.tick, e -> e.seq, e -> e.visit);
 

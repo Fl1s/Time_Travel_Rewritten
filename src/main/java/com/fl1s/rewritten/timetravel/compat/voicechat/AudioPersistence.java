@@ -12,9 +12,9 @@ import java.util.concurrent.*;
 /**
  * Handles saving and loading voice data (Opus frames + positions) to/from disk.
  * <p>
- * Directory layout under {@code <world>/timetravel_rewritten_audio/}:
+ * Directory layout under {@code <world>/timetravel_rewritten/audio/}:
  * <pre>
- *   timetravel_rewritten_audio/
+ *   timetravel_rewritten/audio/
  *     &lt;playerName&gt;/
  *       iter_&lt;N&gt;_seg_&lt;M&gt;.ttva
  * </pre>
@@ -332,7 +332,7 @@ public final class AudioPersistence {
     /* ------------- PATH HELPERS ------------- */
 
     private static Path getBaseDir() {
-        return TimeTravel.worldFolder.resolve("timetravel_rewritten_audio");
+        return TimeTravel.worldFolder.resolve("timetravel_rewritten/audio");
     }
 
     private static Path getPlayerDir(String playerName) {

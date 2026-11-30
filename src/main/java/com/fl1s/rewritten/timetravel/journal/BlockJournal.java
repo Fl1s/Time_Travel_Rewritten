@@ -112,7 +112,7 @@ public final class BlockJournal {
                                   Map<BlockPos, List<ItemStack>> last) {
     }
 
-    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten_blocks.json", new TypeToken<ArrayList<Entry>>() {
+    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten/blocks.json", new TypeToken<ArrayList<Entry>>() {
     }.getType(), e -> e.tick, e -> e.seq, e -> e.visit);
 
     private static final List<ContainerWatch> containerWatches = new ArrayList<>();

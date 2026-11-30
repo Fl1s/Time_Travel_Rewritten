@@ -54,7 +54,7 @@ public final class BlockEntityJournal {
     }
 
     private static final Journal<Entry> STORE = new Journal<>(
-            "timetravel_rewritten_block_entities.json",
+            "timetravel_rewritten/block_entities.json",
             new TypeToken<ArrayList<Entry>>() {}.getType(),
             e -> e.tick, e -> e.seq, e -> e.visit);
 

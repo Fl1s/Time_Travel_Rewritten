@@ -151,6 +151,7 @@ public final class DeathChain {
 
         scene.saveRecordingPlayers();
         TimeTravel.config.save();
+        TimeTravel.broadcastHistory();
 
         if (killLive) {
             ServerPlayer player = TimeTravel.server.getPlayerList().getPlayerByName(playerName);
