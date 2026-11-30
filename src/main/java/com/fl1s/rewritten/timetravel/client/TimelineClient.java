@@ -149,15 +149,6 @@ public final class TimelineClient {
         previewTick = (next == displayTick) ? NO_PREVIEW : next;
     }
 
-    public static boolean onMouseScroll(double deltaY) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.screen != null) return false;
-        if (!running || previewTick == NO_PREVIEW) return false;
-        if (deltaY == 0) return false;
-        scroll(deltaY > 0 ? +1 : -1);
-        return true;
-    }
-
     private static void handleScrollKey(KeyMapping key, int direction, boolean back) {
         boolean acted = false;
         while (key.consumeClick()) {
@@ -185,26 +176,8 @@ public final class TimelineClient {
 
         if (running && !mc.isPaused()) displayTick++;
 
-        if (previewTick == NO_PREVIEW) {
-            previewVisual = NO_PREVIEW;
-        } else {
-            if (previewVisual == NO_PREVIEW) previewVisual = displayTick;
-            long diff = previewTick - previewVisual;
-            if (Math.abs(diff) <= 2) previewVisual = previewTick;
-            else previewVisual += diff / 4;
-        }
-
-        long targetCenter = previewTick != NO_PREVIEW
-                ? (previewVisual != NO_PREVIEW ? previewVisual : previewTick)
-                : displayTick;
-
-        if (viewCenterVisual == Long.MIN_VALUE) {
-            viewCenterVisual = targetCenter;
-        } else {
-            long diff = targetCenter - viewCenterVisual;
-            if (Math.abs(diff) <= 2) viewCenterVisual = targetCenter;
-            else viewCenterVisual += diff / 4;
-        }
+        updatePreviewVisual();
+        updateViewCenter();
 
         while (KEY_TOGGLE.consumeClick()) {
             TimelineNet.sendToServer(new ToggleTimelinePayload());
@@ -218,18 +191,52 @@ public final class TimelineClient {
 
         handleScrollKey(KEY_BACK, -1, true);
         handleScrollKey(KEY_FORWARD, +1, false);
+        handleReturnKey();
+        handleCancelKey();
+        handleConfirmKey();
+    }
 
+    private static void updatePreviewVisual() {
+        if (previewTick == NO_PREVIEW) {
+            previewVisual = NO_PREVIEW;
+            return;
+        }
+        if (previewVisual == NO_PREVIEW) previewVisual = displayTick;
+        long diff = previewTick - previewVisual;
+        if (Math.abs(diff) <= 2) previewVisual = previewTick;
+        else previewVisual += diff / 4;
+    }
+
+    private static void updateViewCenter() {
+        long targetCenter = previewTick != NO_PREVIEW
+                ? (previewVisual != NO_PREVIEW ? previewVisual : previewTick)
+                : displayTick;
+
+        if (viewCenterVisual == Long.MIN_VALUE) {
+            viewCenterVisual = targetCenter;
+            return;
+        }
+        long diff = targetCenter - viewCenterVisual;
+        if (Math.abs(diff) <= 2) viewCenterVisual = targetCenter;
+        else viewCenterVisual += diff / 4;
+    }
+
+    private static void handleReturnKey() {
         while (KEY_RETURN.consumeClick()) {
             if (returnTick != NO_PREVIEW) {
                 TimelineNet.sendToServer(new JumpRequestPayload(returnTick));
                 previewTick = NO_PREVIEW;
             }
         }
+    }
 
+    private static void handleCancelKey() {
         while (KEY_CANCEL.consumeClick()) {
             previewTick = NO_PREVIEW;
         }
+    }
 
+    private static void handleConfirmKey() {
         while (KEY_CONFIRM.consumeClick()) {
             if (previewTick != NO_PREVIEW) {
                 TimelineNet.sendToServer(new JumpRequestPayload(previewTick));
@@ -245,21 +252,34 @@ public final class TimelineClient {
         if (mc.screen != null) return;
 
         boolean previewing = previewTick != NO_PREVIEW;
-        boolean compact = TimeTravel.compactHud;
-        boolean dark = TimeTravel.isDarkHud;
 
-        if (compact) {
-            Component line = previewing ? Component.translatable("hud.timetravel_rewritten.target", TimeFormat.format(previewTick, showTicks), TimeFormat.delta(previewTick - displayTick, showTicks)) : buildLine1(displayTick);
+        if (TimeTravel.compactHud) {
+            Component line = previewing ? buildPreviewCompactLine() : buildLine1(displayTick);
             renderCompact(graphics, mc, line, previewing);
             return;
         }
 
+        renderExpandedHud(graphics, mc, previewing);
+    }
+
+    private static Component buildPreviewCompactLine() {
+        return Component.translatable("hud.timetravel_rewritten.target",
+                TimeFormat.format(previewTick, showTicks),
+                TimeFormat.delta(previewTick - displayTick, showTicks));
+    }
+
+    private static Component buildPreviewTargetLine() {
+        String key = previewTick < displayTick
+                ? "hud.timetravel_rewritten.target.past"
+                : "hud.timetravel_rewritten.target.future";
+        return Component.translatable(key,
+                TimeFormat.format(previewTick, showTicks),
+                TimeFormat.delta(previewTick - displayTick, showTicks));
+    }
+
+    private static void renderExpandedHud(GuiGraphics graphics, Minecraft mc, boolean previewing) {
         Component line1 = buildLine1(displayTick);
-        Component line2 = null;
-        if (previewing) {
-            String key = previewTick < displayTick ? "hud.timetravel_rewritten.target.past" : "hud.timetravel_rewritten.target.future";
-            line2 = Component.translatable(key, TimeFormat.format(previewTick, showTicks), TimeFormat.delta(previewTick - displayTick, showTicks));
-        }
+        Component line2 = previewing ? buildPreviewTargetLine() : null;
 
         int panelW = PANEL_W;
         int panelH = previewing ? PANEL_H_PREVIEW : PANEL_H_NORMAL;
@@ -281,27 +301,30 @@ public final class TimelineClient {
         }
 
         try {
-            ResourceLocation tex = dark ? HUD_DARK_TEXTURE : HUD_TEXTURE;
-            int vOff = previewing ? TEX_PREVIEW_V : TEX_NORMAL_V;
-            graphics.blit(tex, px, py, 0, vOff, panelW, panelH, TEX_W, TEX_H);
-
-            int wb = previewing ? WINDOW_BOTTOM_PREVIEW : WINDOW_BOTTOM_NORMAL;
-            graphics.fill(px + WINDOW_LEFT, py + WINDOW_TOP, px + WINDOW_RIGHT, py + wb, WINDOW_FILL);
-
-            int cx = px + panelW / 2;
-
-            drawCenteredNoShadow(graphics, mc.font, line1, cx, py + 6, COLOR_TEXT);
-
-            if (line2 != null) {
-                drawCenteredNoShadow(graphics, mc.font, line2, cx, py + 16, COLOR_TEXT);
-            }
-
-            long previewPos = previewing ? (previewVisual != NO_PREVIEW ? previewVisual : previewTick) : NO_PREVIEW;
-            int barY = py + (previewing ? 35 : 25);
-            renderTimelineBar(graphics, tex, cx, barY, panelW - 12, displayTick, viewCenterVisual, previewPos, returnTick, previewing);
+            drawPanel(graphics, mc.font, line1, line2, previewing, px, py, panelW, panelH);
         } finally {
             if (scaled) graphics.pose().popPose();
         }
+    }
+
+    private static void drawPanel(GuiGraphics graphics, Font font, Component line1, Component line2,
+                                  boolean previewing, int px, int py, int panelW, int panelH) {
+        ResourceLocation tex = TimeTravel.isDarkHud ? HUD_DARK_TEXTURE : HUD_TEXTURE;
+        int vOff = previewing ? TEX_PREVIEW_V : TEX_NORMAL_V;
+        graphics.blit(tex, px, py, 0, vOff, panelW, panelH, TEX_W, TEX_H);
+
+        int wb = previewing ? WINDOW_BOTTOM_PREVIEW : WINDOW_BOTTOM_NORMAL;
+        graphics.fill(px + WINDOW_LEFT, py + WINDOW_TOP, px + WINDOW_RIGHT, py + wb, WINDOW_FILL);
+
+        int cx = px + panelW / 2;
+        drawCenteredNoShadow(graphics, font, line1, cx, py + 6, COLOR_TEXT);
+        if (line2 != null) {
+            drawCenteredNoShadow(graphics, font, line2, cx, py + 16, COLOR_TEXT);
+        }
+
+        long previewPos = previewing ? (previewVisual != NO_PREVIEW ? previewVisual : previewTick) : NO_PREVIEW;
+        int barY = py + (previewing ? 35 : 25);
+        renderTimelineBar(graphics, tex, cx, barY, panelW - 12, displayTick, viewCenterVisual, previewPos, returnTick, previewing);
     }
 
     private static void renderCompact(GuiGraphics graphics, Minecraft mc, Component line, boolean previewing) {
@@ -335,17 +358,34 @@ public final class TimelineClient {
         graphics.drawString(font, text, cx - w / 2, y, color, false);
     }
 
-    private static void renderTimelineBar(GuiGraphics g, ResourceLocation tex, int cx, int y, int width, long display, long center, long preview, long ret, boolean previewing) {
+    private static int tickToX(long tick, long center, int cx, int width, long half) {
+        long d = Math.max(-half, Math.min(half, tick - center));
+        return cx + (int) Math.round(d * (width / 2.0) / half);
+    }
+
+    private static void renderTimelineBar(GuiGraphics g, ResourceLocation tex, int cx, int y, int width,
+                                          long display, long center, long preview, long ret, boolean previewing) {
         if (width < 20) return;
 
-        int alphaMask = previewing ? 0x40 : 0xFF;
         int x0 = cx - width / 2;
         int h = 4;
         long half = 1200L;
 
         g.fill(x0, y, x0 + width, y + h, COLOR_BAR_BG);
 
-        int dimTickColor = (COLOR_TICK & 0x00FFFFFF) | (alphaMask << 24);
+        drawTickMarks(g, cx, y, width, h, half, center, previewing);
+        drawStartMarker(g, cx, y, width, h, half, center);
+        drawReturnMarker(g, cx, y, width, h, half, center, ret);
+        drawHistoryArrows(g, tex, cx, y, width, half, center, previewing);
+        drawPreviewArrows(g, tex, cx, y, width, half, center, display, preview);
+        drawNowMarker(g, cx, y, width, h, half, center, display);
+    }
+
+    private static void drawTickMarks(GuiGraphics g, int cx, int y, int width, int h, long half, long center, boolean previewing) {
+        int alpha = previewing ? 0x40 : 0xFF;
+        int dimTickColor = (COLOR_TICK & 0x00FFFFFF) | (alpha << 24);
+        int x0 = cx - width / 2;
+
         long startTick = center - half;
         long endTick = center + half;
         long firstTick = Math.max(0, (startTick / 20) * 20);
@@ -359,40 +399,38 @@ public final class TimelineClient {
             int tickH = isMajor ? 3 : 1;
             g.fill(px, y + h - tickH, px + 1, y + h, dimTickColor);
         }
+    }
 
-        long dStart = -center;
-        if (dStart >= -half) {
-            int sx = cx + (int) Math.round(dStart * (width / 2.0) / half);
-            g.fill(sx, y - 1, sx + 1, y + h + 1, COLOR_START);
-        } else {
-            g.fill(x0, y - 1, x0 + 1, y + h + 1, COLOR_START);
-        }
+    private static void drawStartMarker(GuiGraphics g, int cx, int y, int width, int h, long half, long center) {
+        int sx = tickToX(0, center, cx, width, half);
+        g.fill(sx, y - 1, sx + 1, y + h + 1, COLOR_START);
+    }
 
-        if (ret != NO_PREVIEW) {
-            long d = Math.max(-half, Math.min(half, ret - center));
-            int rx = cx + (int) Math.round(d * (width / 2.0) / half);
-            g.fill(rx - 1, y - 1, rx + 2, y + h + 1, COLOR_RETURN);
-        }
+    private static void drawReturnMarker(GuiGraphics g, int cx, int y, int width, int h, long half, long center, long ret) {
+        if (ret == NO_PREVIEW) return;
+        int rx = tickToX(ret, center, cx, width, half);
+        g.fill(rx - 1, y - 1, rx + 2, y + h + 1, COLOR_RETURN);
+    }
 
+    private static void drawNowMarker(GuiGraphics g, int cx, int y, int width, int h, long half, long center, long display) {
+        int pxNow = tickToX(display, center, cx, width, half);
+        g.fill(pxNow, y - 2, pxNow + 1, y + h + 2, COLOR_NOW);
+    }
+
+    private static void drawHistoryArrows(GuiGraphics g, ResourceLocation tex, int cx, int y, int width,
+                                          long half, long center, boolean previewing) {
         int arrowY = y - TEX_ARROW_SIZE;
         int branchY = arrowY - 3;
 
         int hSize = history.size();
         for (int i = 0; i < hSize; i++) {
             JumpRecord j = history.get(i);
-            long dFrom = Math.max(-half, Math.min(half, j.from() - center));
-            long dTo = Math.max(-half, Math.min(half, j.to() - center));
-            int pxFrom = cx + (int) Math.round(dFrom * (width / 2.0) / half);
-            int pxTo = cx + (int) Math.round(dTo * (width / 2.0) / half);
-
+            int pxFrom = tickToX(j.from(), center, cx, width, half);
+            int pxTo = tickToX(j.to(), center, cx, width, half);
             if (pxFrom == pxTo) continue;
 
-            float fade = hSize > 1 ? (0.15f + 0.85f * i / (float) (hSize - 1)) : 1.0f;
-            int jumpAlpha = (int) (255 * fade);
-            if (previewing) jumpAlpha /= 4;
-
-            int c = j.to() < j.from() ? COLOR_PAST : COLOR_FUTURE;
-            c = (c & 0x00FFFFFF) | (jumpAlpha << 24);
+            int jumpAlpha = historyArrowAlpha(i, hSize, previewing);
+            int c = (j.to() < j.from() ? COLOR_PAST : COLOR_FUTURE) & 0x00FFFFFF | (jumpAlpha << 24);
 
             g.fill(pxFrom, arrowY, pxFrom + 1, branchY, c);
             g.fill(pxTo, arrowY, pxTo + 1, branchY, c);
@@ -403,29 +441,34 @@ public final class TimelineClient {
             g.blit(tex, pxTo - 3, arrowY, TEX_ARROW_DOWN_U, TEX_ARROW_DOWN_V, TEX_ARROW_SIZE, TEX_ARROW_SIZE, TEX_W, TEX_H);
             RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         }
+    }
 
-        if (preview != NO_PREVIEW) {
-            long d = Math.max(-half, Math.min(half, preview - center));
-            int px = cx + (int) Math.round(d * (width / 2.0) / half);
-            int color = preview < display ? COLOR_PAST : COLOR_FUTURE;
+    private static int historyArrowAlpha(int index, int total, boolean previewing) {
+        float fade = total > 1 ? (0.15f + 0.85f * index / (float) (total - 1)) : 1.0f;
+        int alpha = (int) (255 * fade);
+        return previewing ? alpha / 4 : alpha;
+    }
 
-            long dDisplay = Math.max(-half, Math.min(half, display - center));
-            int pxDisplay = cx + (int) Math.round(dDisplay * (width / 2.0) / half);
+    private static void drawPreviewArrows(GuiGraphics g, ResourceLocation tex, int cx, int y, int width,
+                                          long half, long center, long display, long preview) {
+        if (preview == NO_PREVIEW) return;
 
-            if (px != pxDisplay) {
-                g.fill(pxDisplay, arrowY, pxDisplay + 1, branchY, color);
-                g.fill(px, arrowY, px + 1, branchY, color);
-                g.fill(Math.min(pxDisplay, px), branchY, Math.max(pxDisplay, px) + 1, branchY + 1, color);
-            }
+        int arrowY = y - TEX_ARROW_SIZE;
+        int branchY = arrowY - 3;
 
-            RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
-            g.blit(tex, pxDisplay - 3, arrowY, TEX_ARROW_UP_U, TEX_ARROW_UP_V, TEX_ARROW_SIZE, TEX_ARROW_SIZE, TEX_W, TEX_H);
-            g.blit(tex, px - 3, arrowY, TEX_ARROW_DOWN_U, TEX_ARROW_DOWN_V, TEX_ARROW_SIZE, TEX_ARROW_SIZE, TEX_W, TEX_H);
+        int pxPreview = tickToX(preview, center, cx, width, half);
+        int pxDisplay = tickToX(display, center, cx, width, half);
+        int color = preview < display ? COLOR_PAST : COLOR_FUTURE;
+
+        if (pxPreview != pxDisplay) {
+            g.fill(pxDisplay, arrowY, pxDisplay + 1, branchY, color);
+            g.fill(pxPreview, arrowY, pxPreview + 1, branchY, color);
+            g.fill(Math.min(pxDisplay, pxPreview), branchY, Math.max(pxDisplay, pxPreview) + 1, branchY + 1, color);
         }
 
-        long dNow = Math.max(-half, Math.min(half, display - center));
-        int pxNow = cx + (int) Math.round(dNow * (width / 2.0) / half);
-        g.fill(pxNow, y - 2, pxNow + 1, y + h + 2, COLOR_NOW);
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+        g.blit(tex, pxDisplay - 3, arrowY, TEX_ARROW_UP_U, TEX_ARROW_UP_V, TEX_ARROW_SIZE, TEX_ARROW_SIZE, TEX_W, TEX_H);
+        g.blit(tex, pxPreview - 3, arrowY, TEX_ARROW_DOWN_U, TEX_ARROW_DOWN_V, TEX_ARROW_SIZE, TEX_ARROW_SIZE, TEX_W, TEX_H);
     }
 
     private static Component buildLine1(long tick) {
