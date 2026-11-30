@@ -5,7 +5,6 @@ import com.fl1s.rewritten.timetravel.journal.BossFightJournal;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.data.ReplayState;
 import com.fl1s.rewritten.timetravel.TimeTravel;
-import com.fl1s.rewritten.timetravel.mixin.CreeperAccessor;
 import com.fl1s.rewritten.timetravel.mixin.LivingEntityAccessor;
 import com.fl1s.rewritten.timetravel.data.Clones;
 import com.fl1s.rewritten.timetravel.util.JsonStore;
@@ -272,7 +271,7 @@ public final class MobTrailJournal {
     }
 
     private static boolean cheapSameState(Sample a, Mob mob) {
-        return a.x == mob.getX() && a.y == mob.getY() && a.z == mob.getZ() && a.yRot == mob.getYRot() && a.xRot == mob.getXRot() && a.yHeadRot == mob.getYHeadRot() && a.yBodyRot == mob.yBodyRot && a.angry == angryOf(mob) && a.health == mob.getHealth() && a.swinging == mob.swinging && a.attackAnim == mob.attackAnim && a.aggressive == mob.isAggressive() && a.usingItem == mob.isUsingItem() && a.useItemRemaining == mob.getUseItemRemainingTicks() && a.activeHand == mob.getUsedItemHand().ordinal() && a.swellDir == (mob instanceof Creeper c ? c.getSwellDir() : 0) && a.swell == (mob instanceof Creeper c ? ((CreeperAccessor) c).tt$getSwell() : 0) && a.invul == (mob instanceof WitherBoss w ? w.getInvulnerableTicks() : 0) && a.phase == phaseOf(mob) && a.pose == WardenSupport.poseOf(mob) && a.clientAnger == WardenSupport.angerOf(mob) && (a.fireTicks > 0) == (mob.getRemainingFireTicks() > 0);
+        return a.x == mob.getX() && a.y == mob.getY() && a.z == mob.getZ() && a.yRot == mob.getYRot() && a.xRot == mob.getXRot() && a.yHeadRot == mob.getYHeadRot() && a.yBodyRot == mob.yBodyRot && a.angry == angryOf(mob) && a.health == mob.getHealth() && a.swinging == mob.swinging && a.attackAnim == mob.attackAnim && a.aggressive == mob.isAggressive() && a.usingItem == mob.isUsingItem() && a.useItemRemaining == mob.getUseItemRemainingTicks() && a.activeHand == mob.getUsedItemHand().ordinal() && a.swellDir == (mob instanceof Creeper c ? c.getSwellDir() : 0) && a.swell == (mob instanceof Creeper c ? c.swell : 0) && a.invul == (mob instanceof WitherBoss w ? w.getInvulnerableTicks() : 0) && a.phase == phaseOf(mob) && a.pose == WardenSupport.poseOf(mob) && a.clientAnger == WardenSupport.angerOf(mob) && (a.fireTicks > 0) == (mob.getRemainingFireTicks() > 0);
     }
 
     private static Sample makeSample(Mob mob, long now) {
@@ -299,7 +298,7 @@ public final class MobTrailJournal {
         }
         if (mob instanceof Creeper creeper) {
             s.swellDir = creeper.getSwellDir();
-            s.swell = ((CreeperAccessor) creeper).tt$getSwell();
+            s.swell = creeper.swell;
         }
         if (mob instanceof WitherBoss wither) s.invul = wither.getInvulnerableTicks();
         s.phase = phaseOf(mob);
@@ -483,8 +482,7 @@ public final class MobTrailJournal {
 
         if (mob instanceof Creeper creeper) {
             if (creeper.getSwellDir() != s.swellDir) creeper.setSwellDir(s.swellDir);
-            CreeperAccessor ca = (CreeperAccessor) creeper;
-            if (Math.abs(ca.tt$getSwell() - s.swell) > 1) ca.tt$setSwell(s.swell);
+            if (Math.abs(creeper.swell - s.swell) > 1) creeper.swell = (s.swell);
         }
 
         LivingEntityAccessor acc = (LivingEntityAccessor) (Object) mob;

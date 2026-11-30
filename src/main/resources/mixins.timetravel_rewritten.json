@@ -17,12 +17,10 @@
     "LivingEntityAccessor",
     "LivingEntityDropMixin",
     "ItemEntityPickupMixin",
-    "BaseRailBlockAccessor",
     "DispenserBlockEntityMixin",
     "DispenserBlockMixin",
     "DropperBlockMixin",
     "CloneEnvDamageMixin",
-    "CreeperAccessor",
     "AbstractArrowAccessor",
     "ArmorStandMixin",
     "EntityRemoveMixin",
@@ -77,6 +75,5 @@
   ],
   "injectors": {
     "defaultRequire": 1
-  },
-  "refmap": "timetravel_rewritten-common.refmap.json"
+  }
 }

@@ -3,7 +3,6 @@ package com.fl1s.rewritten.timetravel.journal;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.data.ReplayState;
 import com.fl1s.rewritten.timetravel.TimeTravel;
-import com.fl1s.rewritten.timetravel.mixin.BaseRailBlockAccessor;
 import com.fl1s.rewritten.timetravel.data.Clones;
 import com.fl1s.rewritten.timetravel.data.Levels;
 import com.google.gson.reflect.TypeToken;
@@ -556,7 +555,7 @@ public final class BlockJournal {
                     BlockPos ip = pos.immutable();
                     BlockState after = level.getBlockState(ip);
                     if (after.getBlock() instanceof BaseRailBlock railBlock) {
-                        BlockState fixed = ((BaseRailBlockAccessor) railBlock).tt$updateState(after, level, ip, false);
+                        BlockState fixed = railBlock.updateState(after, level, ip, false);
                         if (!fixed.equals(after)) {
                             applying = true;
                             try {
@@ -655,7 +654,7 @@ public final class BlockJournal {
                     BlockPos ip = pos.immutable();
                     BlockState after = level.getBlockState(ip);
                     if (after.getBlock() instanceof BaseRailBlock railBlock) {
-                        BlockState fixed = ((BaseRailBlockAccessor) railBlock).tt$updateState(after, level, ip, false);
+                        BlockState fixed = railBlock.updateState(after, level, ip, false);
                         if (!fixed.equals(after)) {
                             level.setBlock(ip, fixed, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
                         }
@@ -728,7 +727,7 @@ public final class BlockJournal {
 
                         BlockState fixed;
                         if (st.getBlock() instanceof BaseRailBlock railBlock) {
-                            fixed = ((BaseRailBlockAccessor) railBlock).tt$updateState(st, level, p, false);
+                            fixed = railBlock.updateState(st, level, p, false);
                         } else {
                             if (isPistonPart(st)) continue;
                             fixed = Block.updateFromNeighbourShapes(st, level, p);

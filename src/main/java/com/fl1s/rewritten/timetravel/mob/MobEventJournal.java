@@ -6,7 +6,6 @@ import com.fl1s.rewritten.timetravel.data.ReplayState;
 import com.fl1s.rewritten.timetravel.journal.BlockJournal;
 import com.fl1s.rewritten.timetravel.journal.ItemFlowJournal;
 import com.fl1s.rewritten.timetravel.journal.Journal;
-import com.fl1s.rewritten.timetravel.mixin.CreeperAccessor;
 import com.fl1s.rewritten.timetravel.data.Clones;
 import com.fl1s.rewritten.timetravel.data.Levels;
 import com.google.gson.reflect.TypeToken;
@@ -79,7 +78,7 @@ public final class MobEventJournal {
         e.explode = explode;
         e.dig = dig;
         if (explode && victim instanceof Creeper c) {
-            e.radius = ((CreeperAccessor) c).tt$getExplosionRadius() * (c.isPowered() ? 2.0f : 1.0f);
+            e.radius = c.explosionRadius * (c.isPowered() ? 2.0f : 1.0f);
         }
         e.hasPosition = true;
         e.x = victim.getX();
@@ -122,7 +121,7 @@ public final class MobEventJournal {
                     double fz = e.hasPosition ? e.z : creeper.getZ();
                     MobJournal.enterApplying();
                     try {
-                        ((CreeperAccessor) creeper).tt$explode();
+                        creeper.explodeCreeper();
                     } finally {
                         MobJournal.exitApplying();
                     }
@@ -189,15 +188,14 @@ public final class MobEventJournal {
         }
         try {
             for (Creeper c : fusing) {
-                CreeperAccessor acc = (CreeperAccessor) c;
-                long due = from + Math.max(1, acc.tt$getMaxSwell() - acc.tt$getSwell());
+                long due = from + Math.max(1, c.maxSwell - c.swell);
                 if (due > to) {
-                    acc.tt$setSwell(Math.min(acc.tt$getMaxSwell() - 1, acc.tt$getSwell() + (int) (to - from)));
+                    c.swell = Math.min(c.maxSwell - 1, c.swell + (int) (to - from));
                     continue;
                 }
                 TimeTravel.timelineTick = due;
                 MobJournal.onEntityDeath(c, true);
-                acc.tt$explode();
+                c.explodeCreeper();
             }
         } finally {
             TimeTravel.timelineTick = from;
