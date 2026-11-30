@@ -5,7 +5,6 @@ import com.fl1s.rewritten.timetravel.data.Clones;
 import com.fl1s.rewritten.timetravel.data.Levels;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.data.ReplayState;
-import com.fl1s.rewritten.timetravel.mixin.EndDragonFightAccessor;
 import com.fl1s.rewritten.timetravel.mob.MobEventJournal;
 import com.fl1s.rewritten.timetravel.net.DragonDeathPayload;
 import com.fl1s.rewritten.timetravel.net.TimelineNet;
@@ -109,7 +108,7 @@ public final class BossFightJournal {
             e.portal = data.exitPortalLocation().get().asLong();
         }
         e.gateways = new ArrayList<>(data.gateways().orElseGet(ArrayList::new));
-        DragonRespawnAnimation st = ((EndDragonFightAccessor) fight).tt$getRespawnStage();
+        DragonRespawnAnimation st = fight.respawnStage;
         e.respawn = st == null ? null : st.name();
         return e;
     }
@@ -156,12 +155,11 @@ public final class BossFightJournal {
     }
 
     public static void finishProtectedRespawn(EndDragonFight fight) {
-        EndDragonFightAccessor acc = (EndDragonFightAccessor) fight;
-        acc.tt$setRespawnStage(null);
-        acc.tt$setRespawnCrystals(null);
-        acc.tt$setRespawnTime(0);
-        acc.tt$setDragonKilled(false);
-        acc.tt$setTicksSinceDragonSeen(0);
+        fight.respawnStage = null;
+        fight.respawnCrystals = null;
+        fight.respawnTime = 0;
+        fight.dragonKilled = false;
+        fight.ticksSinceDragonSeen = 0;
     }
 
     public static void cosmeticRespawnTick(DragonRespawnAnimation stage, ServerLevel level, List<EndCrystal> crystals, int time) {
@@ -213,29 +211,29 @@ public final class BossFightJournal {
         return list;
     }
 
-    private static void clearRespawn(EndDragonFightAccessor acc) {
-        acc.tt$setRespawnStage(null);
-        acc.tt$setRespawnCrystals(null);
-        acc.tt$setRespawnTime(0);
+    private static void clearRespawn(EndDragonFight fight) {
+        fight.respawnStage = null;
+        fight.respawnCrystals = null;
+        fight.respawnTime = 0;
     }
 
-    private static void applyRespawn(ServerLevel level, EndDragonFightAccessor acc, Entry e, boolean jump) {
+    private static void applyRespawn(ServerLevel level, EndDragonFight fight, Entry e, boolean jump) {
         DragonRespawnAnimation want = parseStage(e.respawn);
-        DragonRespawnAnimation have = acc.tt$getRespawnStage();
+        DragonRespawnAnimation have = fight.respawnStage;
         if (want == null) {
-            if (have != null || jump) clearRespawn(acc);
+            if (have != null || jump) clearRespawn(fight);
             return;
         }
         if (!jump && want == have) return;
         List<EndCrystal> crystals = respawnCrystals(level, e);
         if (crystals == null) {
             TimeTravel.TIMELINE_LOGGER.warn("Respawn stage {} in {} but crystals are missing, dropping respawn", want, e.dim);
-            clearRespawn(acc);
+            clearRespawn(fight);
             return;
         }
-        acc.tt$setRespawnCrystals(crystals);
-        acc.tt$setRespawnStage(want);
-        acc.tt$setRespawnTime((int) Math.max(0, TimeTravel.timelineTick - e.tick));
+        fight.respawnCrystals = crystals;
+        fight.respawnStage = want;
+        fight.respawnTime = ((int) Math.max(0, TimeTravel.timelineTick - e.tick));
     }
 
     private static void apply(Entry e, boolean jump) {
@@ -244,21 +242,20 @@ public final class BossFightJournal {
         if (level == null) return;
         EndDragonFight fight = level.getDragonFight();
         if (fight == null) return;
-        EndDragonFightAccessor acc = (EndDragonFightAccessor) fight;
         applying = true;
         try {
-            acc.tt$setNeedsStateScanning(e.scan);
-            acc.tt$setDragonKilled(e.killed);
-            acc.tt$setPreviouslyKilled(e.previously);
-            acc.tt$setDragonUUID(e.dragon == null ? null : UUID.fromString(e.dragon));
-            acc.tt$setPortalLocation(e.hasPortal ? BlockPos.of(e.portal) : null);
-            acc.tt$getGateways().clear();
-            acc.tt$getGateways().addAll(e.gateways);
-            acc.tt$setTicksSinceDragonSeen(0);
-            applyRespawn(level, acc, e, jump);
-            acc.tt$updateCrystalCount();
-            if (e.killed) acc.tt$getDragonEvent().setProgress(0.0F);
-            else resync(level, fight, acc);
+            fight.needsStateScanning = e.scan;
+            fight.dragonKilled = e.killed;
+            fight.previouslyKilled = e.previously;
+            fight.dragonUUID = e.dragon == null ? null : UUID.fromString(e.dragon);
+            fight.portalLocation = e.hasPortal ? BlockPos.of(e.portal) : null;
+            fight.gateways.clear();
+            fight.gateways.addAll(e.gateways);
+            fight.ticksSinceDragonSeen = 0;
+            applyRespawn(level, fight, e, jump);
+            fight.updateCrystalCount();
+            if (e.killed) fight.dragonEvent.setProgress(0.0F);
+            else resync(level, fight);
         } catch (Exception ex) {
             TimeTravel.TIMELINE_LOGGER.error("Failed to apply boss fight state", ex);
         } finally {
@@ -266,19 +263,19 @@ public final class BossFightJournal {
         }
     }
 
-    private static void resync(ServerLevel level, EndDragonFight fight, EndDragonFightAccessor acc) {
+    private static void resync(ServerLevel level, EndDragonFight fight) {
         EnderDragon d = null;
         UUID wanted = fight.saveData().dragonUUID().orElse(null);
         if (wanted != null && level.getEntity(wanted) instanceof EnderDragon x && !x.isRemoved()) d = x;
         if (d == null) {
             List<? extends EnderDragon> alive = level.getDragons();
-            if (alive.size() == 1) d = alive.get(0);
+            if (alive.size() == 1) d = alive.getFirst();
             else if (alive.size() > 1)
                 TimeTravel.TIMELINE_LOGGER.warn("{} dragons alive in {}", alive.size(), dimOf(level));
         }
         if (d == null) return;
-        acc.tt$setDragonUUID(d.getUUID());
-        acc.tt$setTicksSinceDragonSeen(0);
+        fight.dragonUUID = d.getUUID();
+        fight.ticksSinceDragonSeen = 0;
         fight.updateDragon(d);
     }
 
@@ -315,9 +312,8 @@ public final class BossFightJournal {
         if (d.level() instanceof ServerLevel level) {
             EndDragonFight fight = level.getDragonFight();
             if (fight != null) {
-                EndDragonFightAccessor acc = (EndDragonFightAccessor) fight;
-                acc.tt$setDragonUUID(d.getUUID());
-                acc.tt$setTicksSinceDragonSeen(0);
+                fight.dragonUUID = d.getUUID();
+                fight.ticksSinceDragonSeen = 0;
                 fight.updateDragon(d);
             }
             TimeTravel.queueTask(() -> {

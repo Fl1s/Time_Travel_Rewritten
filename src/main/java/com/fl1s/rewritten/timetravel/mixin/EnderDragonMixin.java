@@ -39,16 +39,15 @@ public abstract class EnderDragonMixin {
         if (!(self.level() instanceof ServerLevel level) || self.isRemoved()) return;
         EndDragonFight fight = level.getDragonFight();
         if (fight == null) return;
-        EndDragonFightAccessor acc = (EndDragonFightAccessor) fight;
-        UUID id = acc.tt$getDragonUUID();
+        UUID id = fight.dragonUUID;
         if (id == null || !(level.getEntity(id) instanceof EnderDragon other) || other.isRemoved()) {
-            acc.tt$setDragonUUID(self.getUUID());
+            fight.dragonUUID = self.getUUID();
         } else if (other != self) {
             return;
         }
-        acc.tt$setTicksSinceDragonSeen(0);
+        fight.ticksSinceDragonSeen = 0;
         float p = self.getHealth() / self.getMaxHealth();
-        acc.tt$getDragonEvent().setProgress(Math.max(0.0F, Math.min(1.0F, p)));
+        fight.dragonEvent.setProgress(Math.max(0.0F, Math.min(1.0F, p)));
     }
 
     @Inject(method = "tickDeath", at = @At("HEAD"))

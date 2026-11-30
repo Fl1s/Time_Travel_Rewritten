@@ -3,7 +3,6 @@ package com.fl1s.rewritten.timetravel.journal;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.data.ReplayState;
 import com.fl1s.rewritten.timetravel.TimeTravel;
-import com.fl1s.rewritten.timetravel.mixin.ItemEntityAccessor;
 import com.fl1s.rewritten.timetravel.mob.MobJournal;
 import com.fl1s.rewritten.timetravel.data.Clones;
 import com.fl1s.rewritten.timetravel.data.Levels;
@@ -176,7 +175,7 @@ public final class ItemFlowJournal {
         e.vx = v.x;
         e.vy = v.y;
         e.vz = v.z;
-        e.pickupDelay = ((ItemEntityAccessor) item).tt$getPickupDelay();
+        e.pickupDelay = item.pickupDelay;
         e.stack = item.getItem().save(TimeTravel.server.registryAccess()).toString();
         e.itemUuid = item.getUUID();
         STORE.entries().add(e);
@@ -422,7 +421,7 @@ public final class ItemFlowJournal {
                             ni.setUUID(e.itemUuid);
                             ni.setDeltaMovement(Vec3.ZERO);
                             ni.setPickUpDelay(10);
-                            ((ItemEntityAccessor) ni).tt$setAge((int) age);
+                            ni.age = ((int) age);
                             level.addFreshEntity(ni);
                         }
                     } catch (Exception ex) {
@@ -445,7 +444,7 @@ public final class ItemFlowJournal {
                             ni.setUUID(drop.itemUuid);
                             ni.setDeltaMovement(Vec3.ZERO);
                             ni.setPickUpDelay(10);
-                            ((ItemEntityAccessor) ni).tt$setAge((int) age);
+                            ni.age = ((int) age);
                             level.addFreshEntity(ni);
                         }
                     } catch (Exception ex) {
@@ -514,7 +513,7 @@ public final class ItemFlowJournal {
             tracked.add(e.itemUuid);
             item.setPickUpDelay(e.pickupDelay > 0 ? e.pickupDelay : 10);
             item.setDeltaMovement(age > 0 ? Vec3.ZERO : new Vec3(e.vx, e.vy, e.vz));
-            if (age > 0) ((ItemEntityAccessor) item).tt$setAge(Math.min(age, ITEM_LIFESPAN - 1));
+            if (age > 0) item.age = Math.min(age, ITEM_LIFESPAN - 1);
             level.addFreshEntity(item);
         } catch (Exception ex) {
             TimeTravel.TIMELINE_LOGGER.error("Failed to replay drop", ex);
