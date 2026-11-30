@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "gliders:glider", "required": false },
+    { "id": "immersive_aircraft:biplane", "required": false },
+    { "id": "immersive_aircraft:airship", "required": false },
+    { "id": "civilian_aviation:biplane", "required": false }
+  ]
+}

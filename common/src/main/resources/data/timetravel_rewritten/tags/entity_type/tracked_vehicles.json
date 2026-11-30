@@ -1,9 +1,0 @@
-{
-  "replace": false,
-  "values": [
-    "gliders:glider",
-    "immersive_aircraft:biplane",
-    "immersive_aircraft:airship",
-    "civilian_aviation:biplane"
-  ]
-}
