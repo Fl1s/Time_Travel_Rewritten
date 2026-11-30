@@ -5,7 +5,6 @@ import com.fl1s.rewritten.timetravel.journal.BossFightJournal;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.data.ReplayState;
 import com.fl1s.rewritten.timetravel.TimeTravel;
-import com.fl1s.rewritten.timetravel.mixin.LivingEntityAccessor;
 import com.fl1s.rewritten.timetravel.data.Clones;
 import com.fl1s.rewritten.timetravel.util.JsonStore;
 import com.google.gson.reflect.TypeToken;
@@ -485,35 +484,34 @@ public final class MobTrailJournal {
             if (Math.abs(creeper.swell - s.swell) > 1) creeper.swell = (s.swell);
         }
 
-        LivingEntityAccessor acc = (LivingEntityAccessor) (Object) mob;
-        acc.tt$setAttackAnim(s.attackAnim);
-        acc.tt$setOAttackAnim(s.attackAnim);
-        applyUseItem(mob, acc, s);
+        mob.attackAnim = s.attackAnim;
+        mob.oAttackAnim = s.attackAnim;
+        applyUseItem(mob, s);
     }
 
-    private static void applyUseItem(Mob mob, LivingEntityAccessor acc, Sample s) {
+    private static void applyUseItem(Mob mob, Sample s) {
         if (s.usingItem && s.useItemNbt != null) {
-            ItemStack current = acc.tt$getUseItem();
+            ItemStack current = mob.getUseItem();
             boolean same = !current.isEmpty() && current.save(TimeTravel.server.registryAccess()).toString().equals(s.useItemNbt);
             if (!same) {
                 try {
                     CompoundTag tag = TagParser.parseTag(s.useItemNbt);
                     ItemStack stack = ItemStack.parse(TimeTravel.server.registryAccess(), tag).orElse(ItemStack.EMPTY);
                     if (!stack.isEmpty()) {
-                        acc.tt$setUseItem(stack);
-                        acc.tt$setUseItemRemaining(Math.max(1, s.useItemRemaining));
-                        acc.tt$setLivingEntityFlag(1, true);
+                        mob.useItem = stack;
+                        mob.useItemRemaining = Math.max(1, s.useItemRemaining);
+                        mob.setLivingEntityFlag(1,true);
                     }
                 } catch (Exception ignored) {
                 }
-            } else if (acc.tt$getUseItemRemaining() != s.useItemRemaining) {
-                acc.tt$setUseItemRemaining(Math.max(1, s.useItemRemaining));
-                acc.tt$setLivingEntityFlag(1, true);
+            } else if (mob.useItemRemaining != s.useItemRemaining) {
+                mob.useItemRemaining = Math.max(1, s.useItemRemaining);
+                mob.setLivingEntityFlag(1,true);
             }
-        } else if (!acc.tt$getUseItem().isEmpty()) {
-            acc.tt$setUseItem(ItemStack.EMPTY);
-            acc.tt$setUseItemRemaining(0);
-            acc.tt$setLivingEntityFlag(1, false);
+        } else if (!mob.useItem.isEmpty()) {
+            mob.useItem = ItemStack.EMPTY;
+            mob.useItemRemaining = 0;
+            mob.setLivingEntityFlag(1, false);
         }
     }
 

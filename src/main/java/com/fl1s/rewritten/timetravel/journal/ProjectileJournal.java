@@ -7,7 +7,6 @@ import com.fl1s.rewritten.timetravel.data.Levels;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.data.ReplayState;
 import com.fl1s.rewritten.timetravel.entity.EntityJournal;
-import com.fl1s.rewritten.timetravel.mixin.AbstractArrowAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import com.google.gson.reflect.TypeToken;
@@ -283,9 +282,8 @@ public final class ProjectileJournal {
         e.setOldPosAndRot();
         if (e instanceof AbstractArrow arrow) {
             arrow.setCritArrow(false);
-            AbstractArrowAccessor acc = (AbstractArrowAccessor) arrow;
-            acc.tt$setInGround(true);
-            acc.tt$setLastState(e.level().getBlockState(BlockPos.containing(e.position().add(motion.normalize().scale(0.1)))));
+            arrow.inGround = true;
+            arrow.lastState = e.level().getBlockState(BlockPos.containing(e.position().add(motion.normalize().scale(0.1))));
         }
     }
 

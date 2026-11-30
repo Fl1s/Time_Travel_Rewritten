@@ -1,6 +1,5 @@
 package com.fl1s.rewritten.timetravel.mob;
 
-import com.fl1s.rewritten.timetravel.mixin.WardenAccessor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -33,7 +32,7 @@ final class WardenSupport {
         Pose[] all = Pose.values();
         if (s.pose >= 0 && s.pose < all.length && w.getPose() != all[s.pose]) w.setPose(all[s.pose]);
         if (s.clientAnger >= 0 && w.getClientAngerLevel() != s.clientAnger) {
-            w.getEntityData().set(WardenAccessor.tt$clientAngerLevel(), s.clientAnger);
+            w.getEntityData().set(Warden.CLIENT_ANGER_LEVEL, s.clientAnger);
         }
     }
 

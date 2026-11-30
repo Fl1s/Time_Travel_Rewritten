@@ -3,7 +3,6 @@ package com.fl1s.rewritten.timetravel.mob;
 import com.fl1s.rewritten.timetravel.TimeTravel;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.journal.Journal;
-import com.fl1s.rewritten.timetravel.mixin.WardenSpawnTrackerAccessor;
 import com.google.gson.reflect.TypeToken;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
@@ -95,7 +94,7 @@ public final class WardenWarningJournal {
         Optional<WardenSpawnTracker> tracker = player.getWardenSpawnTracker();
         if (tracker.isEmpty()) return;
         WardenSpawnTracker restored = decode(e.nbt);
-        if (restored != null) ((WardenSpawnTrackerAccessor) tracker.get()).tt$copyData(restored);
+        if (restored != null) tracker.get().copyData(restored);
     }
 
     private static void restoreAll() {
