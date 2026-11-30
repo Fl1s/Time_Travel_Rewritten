@@ -30,27 +30,20 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class ItemAndActionEvents {
     private static final Map<UUID, Integer> pickupCounts = new ConcurrentHashMap<>();
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onItemPickupPre(ItemEntityPickupEvent.Pre event) {
-        if (event.canPickup().isFalse()) return;
-        ItemEntity item = event.getItemEntity();
-        if (item.level().isClientSide()) return;
-        pickupCounts.put(item.getUUID(), item.getItem().getCount());
-    }
-
     @SubscribeEvent
     public static void onItemPickupPost(ItemEntityPickupEvent.Post event) {
         ItemEntity item = event.getItemEntity();
         if (item.level().isClientSide()) return;
-        Integer before = pickupCounts.remove(item.getUUID());
-        if (before == null) return;
 
-        ItemStack stack = item.getItem();
-        int taken = item.isRemoved() ? before : before - stack.getCount();
-        if (taken > 0) {
-            ItemFlowJournal.recordPickup(item, event.getPlayer(), stack.copyWithCount(taken));
+        ItemStack original = event.getOriginalStack();
+        int remaining = item.isRemoved() ? 0 : item.getItem().getCount();
+        int taken = original.getCount() - remaining;
+
+        if (taken > 0 && !original.isEmpty()) {
+            ItemFlowJournal.recordPickup(item, event.getPlayer(), original.copyWithCount(taken));
         }
     }
+
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLivingDropsStart(LivingDropsEvent event) {

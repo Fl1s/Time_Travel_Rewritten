@@ -45,6 +45,17 @@ public class TimeTravelClientMod {
     }
 
     @SubscribeEvent
+    public static void vanishBegin(RenderLivingEvent.Pre<?, ?> event) {
+        CloneVanishFx.begin(event.getEntity(), event.getPartialTick());
+    }
+
+    @SubscribeEvent
+    public static void vanishEnd(RenderLivingEvent.Post<?, ?> event) {
+        CloneVanishFx.end();
+    }
+
+
+    @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             CloneVanishFx.renderWorld(event.getPoseStack(), event.getCamera().getPosition(), event.getPartialTick().getGameTimeDeltaPartialTick(false));

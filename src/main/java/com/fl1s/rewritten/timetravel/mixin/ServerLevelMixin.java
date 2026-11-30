@@ -88,48 +88,7 @@ public abstract class ServerLevelMixin {
         }
         EffectJournal.recordBlockEvent((ServerLevel) (Object) this, pos, block, a, b);
     }
-
-    @Inject(method = "addFreshEntity(Lnet/minecraft/world/entity/Entity;)Z", at = @At("HEAD"), cancellable = true)
-    private void tt$addEntity(Entity entity, CallbackInfoReturnable<Boolean> cir) {
-        boolean blocked = false;
-        try {
-            blocked = EntityJournal.shouldBlock(entity);
-        } catch (Throwable t) {
-            TimeTravel.TIMELINE_LOGGER.error("Entity block check failed", t);
-        }
-        if (blocked) {
-            cir.setReturnValue(false);
-            return;
-        }
-        ServerLevel self = (ServerLevel) (Object) this;
-        if (entity instanceof ThrownEnderpearl pearl && pearl.getOwner() instanceof ServerPlayer owner) {
-            try {
-                if (Clones.is(owner)) ((ClonePearlExt) pearl).tt$markClone();
-                else CloneTracks.onPearlThrown(owner);
-            } catch (Throwable t) {
-                TimeTravel.TIMELINE_LOGGER.error("Journal 'pearls' failed on entity spawn", t);
-            }
-        }
-        if (entity instanceof FishingHook hook) {
-            try { CloneTracks.onHookSpawned(hook); }
-            catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("Journal 'fishing' failed on entity spawn", t); }
-        }
-        try { EntityJournal.onSpawn(self, entity); }
-        catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("Journal 'entities' failed on entity spawn", t); }
-        try { ProjectileJournal.onSpawn(self, entity); }
-        catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("Journal 'projectiles' failed on entity spawn", t); }
-        try { TrackedEntityJournal.onSpawn(self, entity); }
-        catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("Journal 'tracked_entities' failed on entity spawn", t); }
-        try { MobJournal.onEntitySpawn(self, entity); }
-        catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("Journal 'mobs' failed on entity spawn", t); }
-        try { ItemFlowJournal.onEntitySpawn(self, entity); }
-        catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("Journal 'item_flow' failed on entity spawn", t); }
-        try { VehicleJournal.onEntitySpawn(self, entity); }
-        catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("Journal 'vehicles' failed on entity spawn", t); }
-        try { EntityStateJournal.onSpawn(self, entity); }
-        catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("Journal 'entity_states' failed on entity spawn", t); }
-    }
-
+    
     @Inject(method = "tickNonPassenger(Lnet/minecraft/world/entity/Entity;)V", at = @At("HEAD"), cancellable = true)
     private void tt$puppetTickHead(Entity entity, CallbackInfo ci) {
         if (!TimeTravel.isLooping) return;
