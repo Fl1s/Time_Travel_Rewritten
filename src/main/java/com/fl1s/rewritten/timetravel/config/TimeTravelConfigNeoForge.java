@@ -51,6 +51,7 @@ public final class TimeTravelConfigNeoForge {
 
     @SubscribeEvent
     public static void onConfigEvent(ModConfigEvent event) {
+        if (event instanceof ModConfigEvent.Unloading) return;
         IConfigSpec spec = event.getConfig().getSpec();
         if (spec.equals(CLIENT_SPEC)) {
             applyClient();

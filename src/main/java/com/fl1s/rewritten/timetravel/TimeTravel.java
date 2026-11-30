@@ -170,7 +170,6 @@ public class TimeTravel {
 	}
 
 	public static void init() {
-		TIMELINE_LOGGER.info("Initializing TimeTravel mod (Common)");
 		AnimRelay.init();
 		AttackRelay.init();
 	}

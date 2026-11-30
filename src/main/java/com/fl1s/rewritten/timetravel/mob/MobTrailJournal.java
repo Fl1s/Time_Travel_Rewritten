@@ -270,7 +270,7 @@ public final class MobTrailJournal {
     }
 
     private static boolean cheapSameState(Sample a, Mob mob) {
-        return a.x == mob.getX() && a.y == mob.getY() && a.z == mob.getZ() && a.yRot == mob.getYRot() && a.xRot == mob.getXRot() && a.yHeadRot == mob.getYHeadRot() && a.yBodyRot == mob.yBodyRot && a.angry == angryOf(mob) && a.health == mob.getHealth() && a.swinging == mob.swinging && a.attackAnim == mob.attackAnim && a.aggressive == mob.isAggressive() && a.usingItem == mob.isUsingItem() && a.useItemRemaining == mob.getUseItemRemainingTicks() && a.activeHand == mob.getUsedItemHand().ordinal() && a.swellDir == (mob instanceof Creeper c ? c.getSwellDir() : 0) && a.swell == (mob instanceof Creeper c ? c.swell : 0) && a.invul == (mob instanceof WitherBoss w ? w.getInvulnerableTicks() : 0) && a.phase == phaseOf(mob) && a.pose == WardenSupport.poseOf(mob) && a.clientAnger == WardenSupport.angerOf(mob) && (a.fireTicks > 0) == (mob.getRemainingFireTicks() > 0);
+        return a.x == mob.getX() && a.y == mob.getY() && a.z == mob.getZ() && a.yRot == mob.getYRot() && a.xRot == mob.getXRot() && a.yHeadRot == mob.getYHeadRot() && a.yBodyRot == mob.yBodyRot && a.angry == angryOf(mob) && a.health == mob.getHealth() && a.swinging == mob.swinging && a.attackAnim == mob.attackAnim && a.aggressive == mob.isAggressive() && a.usingItem == mob.isUsingItem() && a.useItemRemaining == mob.getUseItemRemainingTicks() && a.activeHand == mob.getUsedItemHand().ordinal() && a.swellDir == (mob instanceof Creeper c ? c.getSwellDir() : 0) && a.swell == (mob instanceof Creeper c ? c.swell : 0) && a.invul == (mob instanceof WitherBoss w ? w.getInvulnerableTicks() : 0) && a.phase == phaseOf(mob) && a.pose == mob.getPose().ordinal() && a.clientAnger == WardenSupport.angerOf(mob) && (a.fireTicks > 0) == (mob.getRemainingFireTicks() > 0);
     }
 
     private static Sample makeSample(Mob mob, long now) {
@@ -301,7 +301,7 @@ public final class MobTrailJournal {
         }
         if (mob instanceof WitherBoss wither) s.invul = wither.getInvulnerableTicks();
         s.phase = phaseOf(mob);
-        s.pose = WardenSupport.poseOf(mob);
+        s.pose = mob.getPose().ordinal();
         s.clientAnger = WardenSupport.angerOf(mob);
         s.angry = angryOf(mob);
         s.fireTicks = mob.getRemainingFireTicks();
@@ -355,10 +355,8 @@ public final class MobTrailJournal {
             }
 
             Vec3 vel = Vec3.ZERO;
-            if (mob instanceof EnderDragon) {
-                Sample prev = sampleAt(t.samples, now - 1);
-                if (prev != null) vel = new Vec3(s.x - prev.x, s.y - prev.y, s.z - prev.z);
-            }
+            Sample prev = sampleAt(t.samples, now - 1);
+            if (prev != null) vel = new Vec3(s.x - prev.x, s.y - prev.y, s.z - prev.z);
 
             if (!MobJournal.isApplying()) {
                 MobJournal.enterApplying();
@@ -416,10 +414,8 @@ public final class MobTrailJournal {
             if (mob instanceof EnderDragon d && BossFightJournal.isDrivenDeath(d)) continue;
 
             Vec3 vel = Vec3.ZERO;
-            if (mob instanceof EnderDragon) {
-                Sample prev = sampleAt(t.samples, now - 1);
-                if (prev != null) vel = new Vec3(s.x - prev.x, s.y - prev.y, s.z - prev.z);
-            }
+            Sample prev = sampleAt(t.samples, now - 1);
+            if (prev != null) vel = new Vec3(s.x - prev.x, s.y - prev.y, s.z - prev.z);
 
             if (!MobJournal.isApplying()) {
                 MobJournal.enterApplying();
@@ -438,6 +434,12 @@ public final class MobTrailJournal {
         mob.setNoAi(!(mob instanceof EnderDragon));
         mob.setDeltaMovement(vel);
         mob.fallDistance = 0;
+
+        double horizSpeed = Math.hypot(vel.x, vel.z);
+        mob.walkAnimation.setSpeed((float) Math.min(1.0, horizSpeed * 4.0));
+        if (horizSpeed > 1.0E-4) {
+            mob.hurtMarked = true;
+        }
 
         if (mob.getRemainingFireTicks() != s.fireTicks) mob.setRemainingFireTicks(s.fireTicks);
 
@@ -478,6 +480,10 @@ public final class MobTrailJournal {
 
         applyBossState(mob, s);
         WardenSupport.applyState(mob, s);
+        if (!(mob instanceof Warden) && s.pose >= 0 && s.pose < Pose.values().length) {
+            Pose targetPose = Pose.values()[s.pose];
+            if (mob.getPose() != targetPose) mob.setPose(targetPose);
+        }
 
         if (mob instanceof Creeper creeper) {
             if (creeper.getSwellDir() != s.swellDir) creeper.setSwellDir(s.swellDir);
