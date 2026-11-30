@@ -1,97 +1,86 @@
-tasks.register('openBuildDirFabric') {
-    doLast {
-        if (System.properties['os.name'].toString().toLowerCase().contains('windows')) {
-            def buildDir = file("${project.projectDir}/fabric/build/libs").absolutePath
-            def command = ['explorer', buildDir]
-            new ProcessBuilder(command).start()
-        } else {
-            println "Skipping openBuildDir task as it is not running on Windows."
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version "${neoforge_moddev_version}"
+}
+
+version = mod_version
+group = maven_group
+
+base {
+    archivesName = "${archives_name}-neoforge-${minecraft_version}"
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+repositories {
+    mavenCentral()
+    maven { url = "https://api.modrinth.com/maven" }
+    maven { url = "https://maven.maxhenkel.de/repository/public" }
+    maven { url = "https://jitpack.io" }
+}
+
+neoForge {
+    version = neoforge_version
+    parchment {
+        minecraftVersion = parchment_minecraft_version
+        mappingsVersion = parchment_version
+    }
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
         }
     }
 }
 
-tasks.register('openBuildDirNeoForge') {
-    doLast {
-        if (System.properties['os.name'].toString().toLowerCase().contains('windows')) {
-            def buildDir = file("${project.projectDir}/neoforge/build/libs").absolutePath
-            def command = ['explorer', buildDir]
-            new ProcessBuilder(command).start()
-        } else {
-            println "Skipping openBuildDir task as it is not running on Windows."
-        }
+dependencies {
+    implementation "maven.modrinth:motion-capture:${mod_mocap_version}-neoforge-${minecraft_version}"
+    implementation "de.maxhenkel.voicechat:voicechat-api:${voicechat_version}"
+    runtimeOnly "maven.modrinth:simple-voice-chat:neoforge-${minecraft_version}-${voicechat_version}"
+}
+
+processResources {
+    var replaceProperties = [
+            "mod_id"                       : mod_id,
+            "mod_version"                  : mod_version,
+            "mod_name"                     : mod_name,
+            "mod_description"              : mod_description,
+            "mod_author_1"                 : mod_author_1,
+            "mod_author_2"                 : mod_author_2,
+            "mod_author_3"                 : mod_author_3,
+            "mod_homepage"                 : mod_homepage,
+            "mod_source"                   : mod_source,
+            "mod_issues"                   : mod_issues,
+            "mod_license"                  : mod_license,
+            "mod_mocap_version"            : mod_mocap_version,
+            "maven_group"                  : maven_group,
+            "archives_name"                : archives_name,
+            "minecraft_version"            : minecraft_version,
+            "voicechat_version"            : voicechat_version,
+            "voicechat_interaction_version": voicechat_interaction_version,
+            "neoforge_version"             : neoforge_version
+    ]
+
+    inputs.properties replaceProperties
+
+    filesMatching(["pack.mcmeta", "META-INF/neoforge.mods.toml", "*.mixins.json"]) {
+        expand replaceProperties
     }
 }
 
-subprojects {
-    apply plugin: 'java'
-
-    base {
-        archivesName = "${archives_name}-${project.name.toLowerCase()}-${minecraft_version}"
-    }
-
-    processResources {
-        var replaceProperties =
-                ["mod_id"                       : mod_id,
-                 "mod_version"                  : mod_version,
-                 "mod_name"                     : mod_name,
-                 "mod_description"              : mod_description,
-                 "mod_author_1"                 : mod_author_1,
-                 "mod_author_2"                 : mod_author_2,
-                 "mod_author_3"                 : mod_author_3,
-                 "mod_homepage"                 : mod_homepage,
-                 "mod_source"                   : mod_source,
-                 "mod_issues"                   : mod_issues,
-                 "mod_license"                  : mod_license,
-                 "mod_mocap_version"            : mod_mocap_version,
-
-                 "maven_group"                  : maven_group,
-                 "archives_name"                : archives_name,
-
-                 "minecraft_version"            : minecraft_version,
-
-                 "voicechat_version"            : voicechat_version,
-                 "voicechat_interaction_version": voicechat_interaction_version,
-
-                 "fabric_loader_version"        : fabric_loader_version,
-                 "fabric_api_version"           : fabric_api_version,
-                 "neoforge_version"             : neoforge_version,]
-
-        filesMatching(["pack.mcmeta", "fabric.mod.json", "META-INF/neoforge.mods.toml", "*.mixins.json"]) {
-            expand replaceProperties
-        }
-        inputs.properties replaceProperties
-    }
-
-    if (project.name == "fabric") {
-        tasks.named("jar") {
-            finalizedBy rootProject.tasks.named("openBuildDirFabric")
-        }
-    } else if (project.name == "neoforge") {
-        tasks.named("jar") {
-            finalizedBy rootProject.tasks.named("openBuildDirNeoForge")
-        }
-    }
-
-    if (project.name in ["fabric", "neoforge"]) {
-        dependencies {
-            compileOnly project(":common")
-        }
-
-        processResources { from project(":common").sourceSets.main.resources }
-        tasks.named("compileJava", JavaCompile) { source project(":common").sourceSets.main.allSource }
-    }
-
-    java {
-        // Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
-        // if it is present.
-        // If you remove this line, sources will not be generated.
-        // withSourcesJar()
-
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
-    }
-
-    tasks.withType(JavaCompile).configureEach {
-        it.options.release = 21
-    }
+jar {
+    exclude "icon.psd"
 }
