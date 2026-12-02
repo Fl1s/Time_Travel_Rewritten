@@ -176,7 +176,7 @@ public final class EntityJournal {
     }
 
     private static void spawn(Entry e, int fuse, String nbt) {
-        if (e.item && TimeTravel.trackItems) return;
+        if (e.item && TimeTravelConfig.SERVER.trackItems.getAsBoolean()) return;
         ServerLevel level = levelOf(e.dim);
         if (level == null) return;
         if (e.owner != null && !ownerPresent(level, e)) return;

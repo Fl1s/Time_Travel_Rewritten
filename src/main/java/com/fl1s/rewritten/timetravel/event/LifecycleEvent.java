@@ -13,6 +13,7 @@ import com.fl1s.rewritten.timetravel.mob.MobStateJournal;
 import com.fl1s.rewritten.timetravel.mocap.MocapAdapter;
 import com.fl1s.rewritten.timetravel.timeline.ChatTimeline;
 import com.fl1s.rewritten.timetravel.util.TimelineSceneManager;
+import com.fl1s.rewritten.timetravel.world.storage.TimelineData;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.network.Connection;
 import net.minecraft.server.MinecraftServer;
@@ -47,45 +48,25 @@ public class LifecycleEvent {
     public static void onServerStart(MinecraftServer server) {
         TimeTravel.resetSession();
         ProcessJournal.clear();
-        TimeTravel.worldFolder = server.getWorldPath(LevelResource.ROOT);
-        TimeTravel.config = TimeTravelConfig.load(TimeTravel.worldFolder);
-        TimeTravel.timelineSceneManager = new TimelineSceneManager(TimeTravel.config);
-
-        TimeTravelConfig c = TimeTravel.config;
-        TimeTravel.isLooping = c.isLooping;
-        TimeTravel.timelineTick = c.timelineTick;
-        TimeTravel.dayTimeOrigin = c.dayTimeOrigin;
-        TimeTravel.syncDayTime = c.syncDayTime;
-        TimeTravel.jumpRequiresOp = c.jumpRequiresOp;
-        TimeTravel.chainDeath = c.chainDeath;
-        TimeTravel.jumpCooldownTicks = c.jumpCooldownTicks;
-        TimeTravel.maxJumpTicks = c.maxJumpTicks;
-        TimeTravel.cloneLookaheadTicks = c.cloneLookaheadTicks;
-
-        TimeTravel.showTimelineInfo = c.showTimelineInfo;
-        TimeTravel.displayTimeInTicks = c.displayTimeInTicks;
-        TimeTravel.trackItems = c.trackItems;
-        TimeTravel.entityTrackingDistance = c.entityTrackingDistance;
-        TimeTravel.trackChat = c.trackChat;
-        TimeTravel.oldSfx = c.oldSfx;
-        TimeTravel.hurtPastSelves = c.hurtPastSelves;
-
-        TimeTravel.voiceInteractionEnabled = c.voiceInteractionEnabled;
-        TimeTravel.voiceInteractionThresholdDb = c.voiceInteractionThresholdDb;
-        TimeTravel.voiceInteractionCooldownTicks = c.voiceInteractionCooldownTicks;
-        TimeTravel.voiceAudioDistance = c.voiceAudioDistance;
-        TimeTravel.showPlayerVoiceIcon = c.showPlayerVoiceIcon;
-        TimeTravel.trackVoice = c.trackVoice;
-
-        TimeTravel.timelineSceneManager.setRecordingPlayers(c.recordingPlayers);
 
         TimeTravel.server = server;
         TimeTravel.serverLevel = server.overworld();
+        TimeTravel.worldFolder = server.getWorldPath(LevelResource.ROOT);
+
+        TimeTravel.timelineData = TimelineData.load(TimeTravel.worldFolder);
+        TimeTravel.timelineSceneManager = new TimelineSceneManager(TimeTravel.timelineData);
+        TimeTravel.timelineSceneManager.setRecordingPlayers(TimeTravel.timelineData.recordingPlayers);
+
+        TimeTravel.isLooping = TimeTravel.timelineData.isLooping;
+        TimeTravel.timelineTick = TimeTravel.timelineData.timelineTick;
+        TimeTravel.dayTimeOrigin = TimeTravel.timelineData.dayTimeOrigin;
 
         TimeTravel.JOURNALS.loadAll();
         MobBinding.load();
 
-        MocapAdapter.init(server, TimeTravel.hurtPastSelves, TimeTravel.trackItems, TimeTravel.entityTrackingDistance);
+        MocapAdapter.init(server, TimeTravelConfig.SERVER.hurtPastSelves.get(), TimeTravelConfig.SERVER.trackItems.get(), TimeTravelConfig.SERVER.entityTrackingDistance.get());
+
+        TimeTravelConfig.afterApply();
 
         VoicechatInteractionCompat.resolveGameEvent();
         VoicechatCompat.loadAudio();
@@ -102,7 +83,6 @@ public class LifecycleEvent {
                 TimeTravel.TIMELINE_LOGGER.error("Failed to save voice audio on shutdown", e);
             }
         }
-
         VoicechatCompat.shutdown();
     }
 

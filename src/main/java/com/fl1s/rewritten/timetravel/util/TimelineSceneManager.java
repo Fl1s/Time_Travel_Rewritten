@@ -1,9 +1,9 @@
 package com.fl1s.rewritten.timetravel.util;
 
 import com.fl1s.rewritten.timetravel.TimeTravel;
-import com.fl1s.rewritten.timetravel.TimeTravelConfig;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.data.Visit;
+import com.fl1s.rewritten.timetravel.world.storage.TimelineData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.phys.Vec3;
 
@@ -11,14 +11,14 @@ import java.util.*;
 import java.util.function.Consumer;
 
 public class TimelineSceneManager {
-    private final TimeTravelConfig config;
+    private final TimelineData timelineData;
     private final String scenePrefix;
     private Map<String, PlayerData> recordingPlayers;
 
     // Constructor to initialize recordingPlayers map
-    public TimelineSceneManager(TimeTravelConfig config) {
-        this.config = config;
-        this.scenePrefix = config.scenePrefix;
+    public TimelineSceneManager(TimelineData timelineData) {
+        this.timelineData = timelineData;
+        this.scenePrefix = timelineData.scenePrefix;
         this.recordingPlayers = new HashMap<>();
     }
 
@@ -106,7 +106,7 @@ public class TimelineSceneManager {
     }
 
     public void saveRecordingPlayers() {
-        config.recordingPlayers = new HashMap<>(recordingPlayers);
+        timelineData.recordingPlayers = new HashMap<>(recordingPlayers);
     }
 
 }

@@ -1,5 +1,6 @@
 package com.fl1s.rewritten.timetravel.timeline;
 
+import com.fl1s.rewritten.timetravel.TimeTravelConfig;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.TimeTravel;
 import com.fl1s.rewritten.timetravel.journal.Journal;
@@ -36,7 +37,7 @@ public final class ChatTimeline {
     }
 
     public static void onPlayerChat(ServerPlayer player, String text) {
-        if (!TimeTravel.isLooping || !TimeTravel.trackChat || TimeTravel.timelineSceneManager == null) return;
+        if (!TimeTravel.isLooping || !TimeTravelConfig.SERVER.trackChat.getAsBoolean() || TimeTravel.timelineSceneManager == null) return;
         if (Clones.is(player)) return;
         PlayerData pd = TimeTravel.timelineSceneManager.getRecordingPlayer(player.getName().getString());
         if (pd == null || !pd.getActive()) return;
@@ -56,7 +57,7 @@ public final class ChatTimeline {
 
     public static void tick() {
         STORE.tick(e -> {
-            if (TimeTravel.trackChat) {
+            if (TimeTravelConfig.SERVER.trackChat.getAsBoolean()) {
                 TimeTravel.server.getPlayerList().broadcastSystemMessage(component(e), false);
             }
         });
@@ -77,7 +78,7 @@ public final class ChatTimeline {
     }
 
     private static void sendBetween(long after, long upTo) {
-        if (!TimeTravel.trackChat || TimeTravel.server == null) return;
+        if (!TimeTravelConfig.SERVER.trackChat.getAsBoolean() || TimeTravel.server == null) return;
 
         List<Line> fresh = new ArrayList<>();
         for (Entry e : STORE.entries()) {
@@ -98,7 +99,7 @@ public final class ChatTimeline {
     }
 
     public static void resend(long upTo) {
-        if (!TimeTravel.trackChat || TimeTravel.server == null) return;
+        if (!TimeTravelConfig.SERVER.trackChat.getAsBoolean() || TimeTravel.server == null) return;
 
         List<Line> history = new ArrayList<>();
         for (Entry e : STORE.entries()) if (e.tick <= upTo) history.add(new Line(e.tick, e.seq, component(e)));

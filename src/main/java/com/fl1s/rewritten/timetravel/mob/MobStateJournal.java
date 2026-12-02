@@ -1,5 +1,6 @@
 package com.fl1s.rewritten.timetravel.mob;
 
+import com.fl1s.rewritten.timetravel.TimeTravelConfig;
 import com.fl1s.rewritten.timetravel.journal.BlockJournal;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.data.ReplayState;
@@ -239,7 +240,7 @@ public final class MobStateJournal {
         long now = TimeTravel.timelineTick;
         if (now % SAMPLE_STEP != 0 || !active()) return;
         sampledThisTick.clear();
-        double r = TimeTravel.entityTrackingDistance;
+        double r = TimeTravelConfig.SERVER.entityTrackingDistance.get();
         double r2 = r * r;
 
         for (ServerLevel level : TimeTravel.server.getAllLevels()) {

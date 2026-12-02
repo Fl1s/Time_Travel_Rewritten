@@ -1,5 +1,6 @@
 package com.fl1s.rewritten.timetravel.compat;
 
+import com.fl1s.rewritten.timetravel.TimeTravelConfig;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.TimeTravel;
 import com.fl1s.rewritten.timetravel.compat.voicechat.AudioPersistence;
@@ -200,12 +201,13 @@ public final class VoicechatImpl {
         return result;
     }
 
-    private static float getVoiceDistance() {
-        if (serverApi == null) return TimeTravel.voiceAudioDistance;
+    private static double getVoiceDistance() {
+        if (serverApi == null) return TimeTravelConfig.SERVER.voiceAudioDistance.get();
         try {
-            return (float) serverApi.getServerConfig().getDouble("max_voice_distance", TimeTravel.voiceAudioDistance);
+            return serverApi.getServerConfig().getDouble("max_voice_distance",
+                    TimeTravelConfig.SERVER.voiceAudioDistance.get());
         } catch (Exception e) {
-            return TimeTravel.voiceAudioDistance;
+            return TimeTravelConfig.SERVER.voiceAudioDistance.get();
         }
     }
 
@@ -263,8 +265,8 @@ public final class VoicechatImpl {
                 cursor += FRAME_SIZE;
                 budget -= FRAME_SIZE;
                 sentSamples += FRAME_SIZE;
-                if (entity != null && TimeTravel.voiceInteractionEnabled
-                        && AudioUtils.isAboveThreshold(out, TimeTravel.voiceInteractionThresholdDb)) {
+                if (entity != null && TimeTravelConfig.SERVER.voiceInteractionEnabled.getAsBoolean()
+                        && AudioUtils.isAboveThreshold(out, TimeTravelConfig.SERVER.voiceInteractionThresholdDb.get())) {
                     VoicechatInteractionCompat.emitVoiceEvent(entity);
                 }
                 channel.send(encoder.encode(out));
@@ -295,7 +297,7 @@ public final class VoicechatImpl {
             return;
         }
         channel.setCategory(catId);
-        channel.setDistance(getVoiceDistance());
+        channel.setDistance((float) getVoiceDistance());
         register(key, channel, regionPcm, mcEntity);
     }
 
@@ -325,7 +327,7 @@ public final class VoicechatImpl {
         LocationalAudioChannel channel = serverApi.createLocationalAudioChannel(
                 UUID.randomUUID(), level, serverApi.createPosition(px, py, pz));
         channel.setCategory(catId);
-        channel.setDistance(getVoiceDistance());
+        channel.setDistance((float) getVoiceDistance());
         register(key, channel, regionPcm, boundEntity);
     }
 
@@ -384,7 +386,7 @@ public final class VoicechatImpl {
 
             if (region.entity != null && region.entity.isRemoved()) continue;
 
-            if (region.entity != null && TimeTravel.showPlayerVoiceIcon) {
+            if (region.entity != null) {
                 startRegionEntityChannel(region.key, pcm, region.entity);
             } else {
                 startRegionLocationalChannel(region.key, pcm,

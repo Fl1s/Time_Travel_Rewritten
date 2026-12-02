@@ -1,5 +1,6 @@
 package com.fl1s.rewritten.timetravel.net;
 
+import com.fl1s.rewritten.timetravel.TimeTravelConfig;
 import com.fl1s.rewritten.timetravel.client.CloneVanishFx;
 import com.fl1s.rewritten.timetravel.client.TimelineClient;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
@@ -70,9 +71,9 @@ public final class TimelineNet {
     }
 
     public static void handleToggleRequest(ServerPlayer player) {
-        if (TimeTravel.config == null) return;
+        if (TimeTravel.timelineData == null) return;
 
-        if (TimeTravel.jumpRequiresOp && !player.hasPermissions(2)) {
+        if (TimeTravelConfig.SERVER.jumpRequiresOp.get() && !player.hasPermissions(2)) {
             player.displayClientMessage(Component.translatable("message.timetravel_rewritten.no_permission"), true);
             return;
         }
@@ -91,9 +92,9 @@ public final class TimelineNet {
     }
 
     public static void handleJumpRequest(ServerPlayer player, long targetTick) {
-        if (TimeTravel.config == null || TimeTravel.timelineSceneManager == null) return;
+        if (TimeTravel.timelineData == null || TimeTravel.timelineSceneManager == null) return;
 
-        if (TimeTravel.jumpRequiresOp && !player.hasPermissions(2)) {
+        if (TimeTravelConfig.SERVER.jumpRequiresOp.get() && !player.hasPermissions(2)) {
             player.displayClientMessage(Component.translatable("message.timetravel_rewritten.no_permission"), true);
             return;
         }
@@ -105,7 +106,7 @@ public final class TimelineNet {
         if (error != null) {
             player.displayClientMessage(Component.literal(error), true);
         } else {
-            player.displayClientMessage(Component.literal("-> " + TimeFormat.format(TimeTravel.timelineTick, TimeTravel.displayTimeInTicks)), true);
+            player.displayClientMessage(Component.literal("-> " + TimeFormat.format(TimeTravel.timelineTick, TimeTravelConfig.CLIENT.displayTimeInTicks.getAsBoolean())), true);
         }
     }
 }

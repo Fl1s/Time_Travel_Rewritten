@@ -1,5 +1,6 @@
 package com.fl1s.rewritten.timetravel.mob;
 
+import com.fl1s.rewritten.timetravel.TimeTravelConfig;
 import com.fl1s.rewritten.timetravel.journal.BlockJournal;
 import com.fl1s.rewritten.timetravel.journal.BossFightJournal;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
@@ -212,7 +213,7 @@ public final class MobTrailJournal {
 
         if (now % 100 == 0) discoverBosses();
         sampledThisTick.clear();
-        double r = TimeTravel.entityTrackingDistance;
+        double r = TimeTravelConfig.SERVER.entityTrackingDistance.get();
         double r2 = r * r;
 
         for (ServerLevel level : TimeTravel.server.getAllLevels()) {

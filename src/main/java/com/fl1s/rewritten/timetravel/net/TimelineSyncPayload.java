@@ -6,22 +6,20 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
-public record TimelineSyncPayload(long tick, boolean running, boolean showTicks, boolean showHud) implements CustomPacketPayload {
+public record TimelineSyncPayload(long tick, boolean isLooping) implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<TimelineSyncPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(TimeTravel.MOD_ID, "sync"));
 
     public static final StreamCodec<FriendlyByteBuf, TimelineSyncPayload> CODEC = new StreamCodec<>() {
         @Override
         public TimelineSyncPayload decode(FriendlyByteBuf buf) {
-            return new TimelineSyncPayload(buf.readLong(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean());
+            return new TimelineSyncPayload(buf.readLong(), buf.readBoolean());
         }
 
         @Override
         public void encode(FriendlyByteBuf buf, TimelineSyncPayload payload) {
             buf.writeLong(payload.tick());
-            buf.writeBoolean(payload.running());
-            buf.writeBoolean(payload.showTicks());
-            buf.writeBoolean(payload.showHud());
+            buf.writeBoolean(payload.isLooping());
         }
     };
 

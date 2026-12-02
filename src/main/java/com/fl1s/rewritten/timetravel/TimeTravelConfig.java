@@ -1,123 +1,172 @@
 package com.fl1s.rewritten.timetravel;
 
-import com.fl1s.rewritten.timetravel.data.PlayerData;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
+import com.fl1s.rewritten.timetravel.mocap.MocapAdapter;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import org.apache.commons.lang3.tuple.Pair;
 
-import java.io.IOException;
-import java.io.Reader;
-import java.io.Writer;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.HashMap;
-import java.util.Map;
+import static net.neoforged.neoforge.common.ModConfigSpec.*;
 
+@EventBusSubscriber(modid = TimeTravel.MOD_ID)
 public class TimeTravelConfig {
 
-    public String scenePrefix = "timeline_scene";
-    public boolean firstStart = true;
-    public boolean isLooping = false;
-    public long timelineTick = 0;
-    public long dayTimeOrigin = 0;
-    public int nextVisitId = 1;
-    public int configVersion = 0;
+    public static class Client {
+        public final BooleanValue showTimelineInfo;
+        public final BooleanValue displayTimeInTicks;
+        public final DoubleValue hudScale;
+        public final BooleanValue hudAtBottom;
+        public final BooleanValue compactHud;
+        public final BooleanValue isDarkHud;
+        public final BooleanValue oldSfx;
+        public final EnumValue<TimeTravelMode> specialMode;
+        public final BooleanValue showTimelineMessages;
 
-    public boolean syncDayTime = true;
-    public boolean jumpRequiresOp = false;
-    public boolean chainDeath = true;
-    public int jumpCooldownTicks = 20;
-    public Map<String, Long> marks = new java.util.LinkedHashMap<>();
-    public long maxJumpTicks = 0;
-    public int cloneLookaheadTicks = 0;
+        private Client(Builder builder) {
+            builder.push("display");
+            showTimelineInfo = builder.comment("Show the timeline info overlay.")
+                    .define("showTimelineInfo", true);
+            displayTimeInTicks = builder.comment("Show time in ticks instead of minutes and seconds.")
+                    .define("displayTimeInTicks", false);
+            hudScale = builder.comment("Scale of the timeline hud overlay.")
+                    .defineInRange("hudScale", 1.0D, 0.5D, 2.0D);
+            hudAtBottom = builder.comment("Places the timeline hud at the bottom of the screen.")
+                    .define("hudAtBottom", false);
+            compactHud = builder.comment("Shows the current time only.")
+                    .define("compactHud", false);
+            isDarkHud = builder.comment("Uses dark theme for the timeline overlay.")
+                    .define("isDarkHud", false);
+            builder.pop();
 
-    public boolean showTimelineInfo = true;
-    public boolean displayTimeInTicks = false;
-    public boolean trackItems = true;
-    public int entityTrackingDistance = 32; // Distance in blocks for mocap entity tracking (items, vehicles)
-    public boolean trackChat = true;
-    public boolean oldSfx = false;
-    public boolean hurtPastSelves = true;
+            builder.push("sounds");
+            oldSfx = builder.comment("Use the original vanilla-based time travel sounds.")
+                    .define("oldSfx", false);
+            builder.pop();
 
-    public float hudScale = 1.0f;
-    public boolean hudAtBottom = false;
-    public boolean compactHud = false;
+            builder.push("pastSelf");
+            specialMode = builder.comment("Special visual mode.")
+                    .defineEnum("specialMode", TimeTravelMode.NOTHING);
+            builder.pop();
 
-    /* ------------- Voice (Simple Voice Chat) ------------- */
-
-    public boolean voiceInteractionEnabled = true;
-    public int voiceInteractionThresholdDb = -50;
-    public int voiceInteractionCooldownTicks = 20;
-    public float voiceAudioDistance = 48.0f;
-    public boolean showPlayerVoiceIcon = true;
-    public boolean trackVoice = true;
-
-    /* ------------- Player data ------------- */
-
-    public Map<String, PlayerData> recordingPlayers = new HashMap<>();
-
-    /* ------------- Serialization (not persisted) ------------- */
-
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static Path configPath;
-
-    public static TimeTravelConfig load(Path configDir) {
-        configPath = configDir.resolve("timetravel_rewritten/timetravel.json");
-        TimeTravelConfig config = null;
-
-        if (Files.exists(configPath)) {
-            try (Reader reader = Files.newBufferedReader(configPath)) {
-                config = GSON.fromJson(reader, TimeTravelConfig.class);
-            } catch (Exception e) {
-                TimeTravel.TIMELINE_LOGGER.error("Failed to load config file", e);
-            }
-        }
-
-        if (config == null) {
-            config = new TimeTravelConfig();
-            TimeTravel.TIMELINE_LOGGER.info("Config file not found or invalid. Using default config.");
-        }
-
-        if (config.recordingPlayers == null) {
-            config.recordingPlayers = new HashMap<>();
-        }
-
-        config.recordingPlayers.values().forEach(PlayerData::initTransients);
-
-        if (config.configVersion < 1) {
-            config.configVersion = 1;
-        }
-        if (config.configVersion < 2) {
-            config.chainDeath = true;
-            config.hurtPastSelves = true;
-            config.configVersion = 2;
-        }
-        if (config.maxJumpTicks < 0) config.maxJumpTicks = 0;
-        if (config.jumpCooldownTicks < 0) config.jumpCooldownTicks = 20;
-        if (config.marks == null) config.marks = new java.util.LinkedHashMap<>();
-        if (config.cloneLookaheadTicks < 0 || config.cloneLookaheadTicks > 100) config.cloneLookaheadTicks = 0;
-        if (config.timelineTick < 0) config.timelineTick = 0;
-        if (config.nextVisitId < 1) config.nextVisitId = 1;
-        if (config.entityTrackingDistance < 1) config.entityTrackingDistance = 32;
-        if (config.voiceInteractionThresholdDb < -127 || config.voiceInteractionThresholdDb > 0) {
-            config.voiceInteractionThresholdDb = -50;
-        }
-        if (config.hudScale < 0.5f || config.hudScale > 2.0f) config.hudScale = 1.0f;
-        if (config.voiceInteractionCooldownTicks < 1) config.voiceInteractionCooldownTicks = 20;
-        if (config.voiceAudioDistance < 1.0f) config.voiceAudioDistance = 48.0f;
-
-        config.save();
-        return config;
-    }
-
-    public void save() {
-        if (configPath == null) {
-            TimeTravel.TIMELINE_LOGGER.error("Cannot save config: configPath is null (load() not called yet)");
-            return;
-        }
-        try (Writer writer = Files.newBufferedWriter(configPath)) {
-            GSON.toJson(this, writer);
-        } catch (IOException e) {
-            TimeTravel.TIMELINE_LOGGER.error("Failed to save config file", e);
+            builder.push("chat");
+            showTimelineMessages = builder.comment("Outputs logs of time travel stuff to the chat.")
+                    .define("showTimelineMessages", false);
+            builder.pop();
         }
     }
+
+    public static class Server {
+        // timeline
+        public final BooleanValue syncDayTime;
+        public final BooleanValue jumpRequiresOp;
+        public final IntValue maxJumpTicks;
+        public final IntValue jumpCooldownTicks;
+        public final BooleanValue chainDeath;
+        public final IntValue maxHistorySize;
+
+        // tracking
+        public final BooleanValue trackItems;
+        public final IntValue entityTrackingDistance;
+        public final BooleanValue trackChat;
+        public final BooleanValue hurtPastSelves;
+        public final IntValue pastSelfLookaheadTicks;
+
+        // voice
+        public final BooleanValue trackVoice;
+        public final BooleanValue voiceInteractionEnabled;
+        public final IntValue voiceInteractionThresholdDb;
+        public final IntValue voiceInteractionCooldownTicks;
+        public final DoubleValue voiceAudioDistance;
+
+        private Server(Builder builder) {
+            builder.push("timeline");
+            syncDayTime = builder.comment("Synchronize the world day time with the timeline.")
+                    .define("syncDayTime", true);
+            jumpRequiresOp = builder.comment("Only operators may jump in time.")
+                    .define("jumpRequiresOp", true);
+            maxJumpTicks = builder.comment("Maximum length of a single time jump, in ticks.")
+                    .defineInRange("maxJumpTicks", Integer.MAX_VALUE, 1, Integer.MAX_VALUE);
+            jumpCooldownTicks = builder.comment("Cooldown between two time jumps, in ticks.")
+                    .defineInRange("jumpCooldownTicks", 20, 0, 1_000_000);
+            chainDeath = builder.comment("If a past self dies outside of its recorded death, the timeline collapses from that visit.")
+                    .define("chainDeath", true);
+            maxHistorySize = builder.comment("Maximum number of time jumps remembered.")
+                    .defineInRange("maxHistorySize", 50, 1, Integer.MAX_VALUE);
+            builder.pop();
+
+            builder.push("tracking");
+            trackItems = builder.comment("Record item entities in addition to vehicles.")
+                    .define("trackItems", true);
+            entityTrackingDistance = builder.comment("Range in blocks around the player in which entities are tracked (used when trackItems is on).")
+                    .defineInRange("entityTrackingDistance", 32, 1, 256);
+            trackChat = builder.comment("Record chat messages on the timeline.")
+                    .define("trackChat", true);
+            hurtPastSelves = builder.comment("If true, past selves take damage. Otherwise they are invulnerable and in creative mode during playback.")
+                    .define("hurtPastSelves", true);
+            builder.pop();
+
+            builder.push("pastSelf");
+            pastSelfLookaheadTicks = builder.comment("How many ticks ahead of time the playback of a past self is started.")
+                    .defineInRange("cloneLookaheadTicks", 0, 0, 200);
+            builder.pop();
+
+            builder.push("voice");
+            trackVoice = builder.comment("Record voice chat audio on the timeline (requires Simple Voice Chat).")
+                    .define("trackVoice", true);
+            voiceInteractionEnabled = builder.comment("Let voice trigger vibrations for sculk sensors (requires Voice Chat Interaction).")
+                    .define("voiceInteractionEnabled", true);
+            voiceInteractionThresholdDb = builder.comment("Voice loudness threshold in dB for voice interaction.")
+                    .defineInRange("voiceInteractionThresholdDb", -50, -127, 127);
+            voiceInteractionCooldownTicks = builder.comment("Cooldown between voice interaction events, in ticks.")
+                    .defineInRange("voiceInteractionCooldownTicks", 20, 0, 1200);
+            voiceAudioDistance = builder.comment("Hearing distance of past self's voice, in blocks.")
+                    .defineInRange("voiceAudioDistance", 48.0D, 1.0D, 512.0D);
+            builder.pop();
+        }
+    }
+
+    static final ModConfigSpec clientSpec;
+    public static final Client CLIENT;
+
+    static {
+        Pair<Client, ModConfigSpec> p = new ModConfigSpec.Builder().configure(Client::new);
+        CLIENT = p.getLeft();
+        clientSpec = p.getRight();
+    }
+
+    static final ModConfigSpec serverSpec;
+    public static final Server SERVER;
+
+    static {
+        Pair<Server, ModConfigSpec> p = new ModConfigSpec.Builder().configure(Server::new);
+        SERVER = p.getLeft();
+        serverSpec = p.getRight();
+    }
+
+    @SubscribeEvent
+    public static void onLoading(ModConfigEvent.Loading e) {
+        afterApply();
+    }
+
+    @SubscribeEvent
+    public static void onReloading(ModConfigEvent.Reloading e) {
+        afterApply();
+    }
+
+    public static void afterApply() {
+        if (!MocapAdapter.isReady()) return;
+        MocapAdapter.setInvulnerablePlayback(!SERVER.hurtPastSelves.get(), !SERVER.hurtPastSelves.get());
+        TimeTravel.updateEntitiesToTrack();
+    }
+
+    public static boolean isKnightOfTime() {
+        return CLIENT.specialMode.get() == TimeTravelMode.KNIGHT_OF_TIME;
+    }
+
+    public static boolean isFlowerMan() {
+        return CLIENT.specialMode.get() == TimeTravelMode.FLOWER_MAN;
+    }
+
+    public enum TimeTravelMode {NOTHING, KNIGHT_OF_TIME, FLOWER_MAN}
 }
