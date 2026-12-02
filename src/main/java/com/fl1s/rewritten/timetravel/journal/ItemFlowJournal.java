@@ -150,7 +150,7 @@ public final class ItemFlowJournal {
     }
 
     private static boolean isReplayCaused(ItemEntity item) {
-        if (replayDepth > 0 || suppressDrop) return true;
+        if (replayDepth > 0 || suppressDrop || ReplayState.isReplaying()) return true;
         if (MobJournal.isApplying() || MobJournal.isKilling()) return true;
         Entity owner = item.getOwner();
         if (owner != null && Clones.is(owner)) return true;

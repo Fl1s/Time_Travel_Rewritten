@@ -14,6 +14,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Reworked mod config
 
+### Fixed
+
+- Decorative items duplication on breaking by past self 
+- Paintings do not rollback in time if they were placed before the start of the timeline.
+
 ## [1.21.1-0.13.0 - 2026-12-1]
 
 ### Changed

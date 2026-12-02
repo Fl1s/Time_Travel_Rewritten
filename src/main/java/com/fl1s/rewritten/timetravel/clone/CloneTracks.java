@@ -7,6 +7,7 @@ import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.TimeTravel;
 import com.fl1s.rewritten.timetravel.data.Visit;
 import com.fl1s.rewritten.timetravel.data.Clones;
+import com.fl1s.rewritten.timetravel.entity.EntityStateJournal;
 import com.fl1s.rewritten.timetravel.entity.FishingHookExt;
 import com.fl1s.rewritten.timetravel.util.TimelineSceneManager;
 import net.minecraft.core.particles.ParticleTypes;
@@ -329,6 +330,7 @@ public final class CloneTracks {
         for (int i = lo; i < list.size() && list.get(i).tick == now; i++) {
             Entity target = findTarget(clone, level, list.get(i).target);
             if (target == null || target == clone || target.isRemoved()) continue;
+            if (EntityStateJournal.isTracked(target)) continue;
             if (clone.distanceToSqr(target) > 36.0) continue;
 
             if (target instanceof ServerPlayer spTarget) spTarget.spawnInvulnerableTime = 0;

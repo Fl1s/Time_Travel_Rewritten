@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.TagParser;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -117,8 +118,12 @@ public final class EntityStateJournal {
     }
 
     private static void record(ServerLevel level, Entity entity, long tick, int visit) {
+        ResourceLocation typeId = EntityType.getKey(entity.getType());
+        if (typeId == null) return;
         CompoundTag tag = new CompoundTag();
-        if (!entity.save(tag)) return;
+        tag.putString("id", typeId.toString());
+        entity.saveWithoutId(tag);
+
         Entry e = new Entry();
         e.dim = level.dimension().location().toString();
         e.uuid = entity.getUUID();
@@ -131,6 +136,7 @@ public final class EntityStateJournal {
         index(e);
         STORE.markDirty();
     }
+
 
     private static void ensureBaseline(ServerLevel level, Entity entity) {
         if (!byUuid.containsKey(entity.getUUID())) record(level, entity, -1, -1);
@@ -172,8 +178,10 @@ public final class EntityStateJournal {
     public static void onRemoved(Entity entity, Entity.RemovalReason reason) {
         if (!isTracked(entity)) return;
         if (reason != Entity.RemovalReason.KILLED && reason != Entity.RemovalReason.DISCARDED) return;
+        if (ReplayState.isReplaying()) return;
         ServerLevel level = activeLevel(entity);
-        if (level == null || entity.isRemoved() || !inWorld(level, entity)) return;
+        if (level == null) return;
+
         ensureBaseline(level, entity);
         UUID id = entity.getUUID();
         Entry at = stateAt(id, TimeTravel.timelineTick);
