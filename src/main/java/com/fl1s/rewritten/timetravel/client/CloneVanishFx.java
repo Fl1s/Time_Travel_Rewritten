@@ -2,8 +2,8 @@ package com.fl1s.rewritten.timetravel.client;
 
 import com.fl1s.rewritten.timetravel.TimeTravel;
 import com.fl1s.rewritten.timetravel.TimeTravelConfig;
-import com.fl1s.rewritten.timetravel.net.CloneAppearPayload;
-import com.fl1s.rewritten.timetravel.net.CloneVanishPayload;
+import com.fl1s.rewritten.timetravel.net.payload.CloneAppearPayload;
+import com.fl1s.rewritten.timetravel.net.payload.CloneVanishPayload;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;

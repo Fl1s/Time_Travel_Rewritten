@@ -8,7 +8,7 @@ import com.fl1s.rewritten.timetravel.data.ReplayState;
 import com.fl1s.rewritten.timetravel.journal.BlockJournal;
 import com.fl1s.rewritten.timetravel.journal.Journal;
 import com.fl1s.rewritten.timetravel.net.TimelineNet;
-import com.fl1s.rewritten.timetravel.net.WardenAnimPayload;
+import com.fl1s.rewritten.timetravel.net.payload.WardenAnimPayload;
 import com.google.gson.reflect.TypeToken;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;

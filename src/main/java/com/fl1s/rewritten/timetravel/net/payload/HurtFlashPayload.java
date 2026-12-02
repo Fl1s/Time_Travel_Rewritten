@@ -1,4 +1,4 @@
-package com.fl1s.rewritten.timetravel.net;
+package com.fl1s.rewritten.timetravel.net.payload;
 
 import com.fl1s.rewritten.timetravel.TimeTravel;
 import net.minecraft.network.FriendlyByteBuf;

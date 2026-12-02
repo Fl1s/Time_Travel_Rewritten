@@ -106,7 +106,6 @@ public final class CloneTracks {
 
     public static void onAttack(ServerPlayer player, Entity target) {
         if (AttackRelay.isInsideBcHandler()) return;
-        if (target instanceof Player) return;
         Visit visit = recordedVisit(player);
         if (visit == null) return;
         visit.attacks.add(new Visit.AttackEvent(TimeTravel.timelineTick, target.getUUID().toString()));

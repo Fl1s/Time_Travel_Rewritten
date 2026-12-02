@@ -10,7 +10,7 @@ import com.fl1s.rewritten.timetravel.mob.MobBinding;
 import com.fl1s.rewritten.timetravel.mob.MobJournal;
 import com.fl1s.rewritten.timetravel.mob.MobSpawnJournal;
 import com.fl1s.rewritten.timetravel.mob.MobTrailJournal;
-import com.fl1s.rewritten.timetravel.net.HurtFlashPayload;
+import com.fl1s.rewritten.timetravel.net.payload.HurtFlashPayload;
 import com.fl1s.rewritten.timetravel.net.TimelineNet;
 import com.fl1s.rewritten.timetravel.util.DoomedFeedback;
 import net.minecraft.core.particles.ParticleTypes;

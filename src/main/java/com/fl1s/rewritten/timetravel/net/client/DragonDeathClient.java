@@ -1,5 +1,6 @@
-package com.fl1s.rewritten.timetravel.net;
+package com.fl1s.rewritten.timetravel.net.client;
 
+import com.fl1s.rewritten.timetravel.net.payload.DragonDeathPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;

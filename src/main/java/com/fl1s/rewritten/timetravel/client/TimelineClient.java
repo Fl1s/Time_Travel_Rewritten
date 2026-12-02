@@ -2,6 +2,10 @@ package com.fl1s.rewritten.timetravel.client;
 
 import com.fl1s.rewritten.timetravel.TimeTravelConfig;
 import com.fl1s.rewritten.timetravel.net.*;
+import com.fl1s.rewritten.timetravel.net.payload.JumpRequestPayload;
+import com.fl1s.rewritten.timetravel.net.payload.TimelineHistoryPayload;
+import com.fl1s.rewritten.timetravel.net.payload.TimelineSyncPayload;
+import com.fl1s.rewritten.timetravel.net.payload.ToggleTimelinePayload;
 import com.fl1s.rewritten.timetravel.util.TimeFormat;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;

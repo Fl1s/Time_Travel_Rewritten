@@ -6,7 +6,7 @@ import com.fl1s.rewritten.timetravel.data.Levels;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.data.ReplayState;
 import com.fl1s.rewritten.timetravel.mob.MobEventJournal;
-import com.fl1s.rewritten.timetravel.net.DragonDeathPayload;
+import com.fl1s.rewritten.timetravel.net.payload.DragonDeathPayload;
 import com.fl1s.rewritten.timetravel.net.TimelineNet;
 import com.google.gson.reflect.TypeToken;
 import net.minecraft.core.BlockPos;
