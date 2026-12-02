@@ -1,5 +1,6 @@
 package com.fl1s.rewritten.timetravel.compat.voicechat;
 
+import com.fl1s.rewritten.timetravel.TimeTravelConfig;
 import com.fl1s.rewritten.timetravel.data.Visit;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.TimeTravel;
@@ -28,7 +29,7 @@ public class TimeTravelVoicechatPlugin {
 
     private static void onMic(MicrophonePacketEvent event) {
         if (!TimeTravel.isLooping) return;
-        if (!TimeTravel.trackVoice) return;
+        if (!TimeTravelConfig.SERVER.trackVoice.getAsBoolean()) return;
         if (event.getSenderConnection() == null) return;
 
         byte[] opusData = event.getPacket().getOpusEncodedData();

@@ -1,5 +1,6 @@
 package com.fl1s.rewritten.timetravel.timeline;
 
+import com.fl1s.rewritten.timetravel.TimeTravelConfig;
 import com.fl1s.rewritten.timetravel.data.Clones;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.TimeTravel;
@@ -36,7 +37,7 @@ public final class AdvancementTimeline {
     }
 
     public static void onAwarded(ServerPlayer player, AdvancementHolder holder) {
-        if (!TimeTravel.isLooping || !TimeTravel.trackChat || TimeTravel.timelineSceneManager == null) return;
+        if (!TimeTravel.isLooping || !TimeTravelConfig.SERVER.trackChat.getAsBoolean() || TimeTravel.timelineSceneManager == null) return;
         if (isClone(player)) return;
         DisplayInfo display = holder.value().display().orElse(null);
         if (display == null || !display.shouldAnnounceChat()) return;
@@ -63,7 +64,7 @@ public final class AdvancementTimeline {
 
     public static void tick() {
         STORE.tick(e -> {
-            if (!TimeTravel.trackChat) return;
+            if (!TimeTravelConfig.SERVER.trackChat.getAsBoolean()) return;
             Component c = component(e);
             if (c != null) TimeTravel.server.getPlayerList().broadcastSystemMessage(c, false);
         });
@@ -82,7 +83,7 @@ public final class AdvancementTimeline {
     }
 
     static void collect(long after, long upTo, List<ChatTimeline.Line> out) {
-        if (!TimeTravel.trackChat) return;
+        if (!TimeTravelConfig.SERVER.trackChat.getAsBoolean()) return;
         for (Entry e : STORE.entries()) {
             if (e.tick > upTo || e.tick <= after) continue;
             Component c = component(e);

@@ -73,7 +73,7 @@ public final class DeathChain {
             if (fx.killHandled) continue;
             fx.killHandled = true;
 
-            if (!TimeTravel.chainDeath || TimeTravel.timelineTick <= fx.graceUntil) continue;
+            if (!TimeTravelConfig.SERVER.chainDeath.getAsBoolean() || TimeTravel.timelineTick <= fx.graceUntil) continue;
             if (isRecordedDeath(clone.playerName, clone.visitId)) continue;
 
             TimeTravel.TIMELINE_LOGGER.info("Clone of {} (visit {}) was killed during playback!!! Collapsing the chain",
@@ -146,11 +146,11 @@ public final class DeathChain {
             Visit cur = other.getCurrentVisit();
             if (cur != null) maxId = Math.max(maxId, cur.id);
         }
-        TimeTravel.config.nextVisitId = maxId + 1;
+        TimeTravel.timelineData.nextVisitId = maxId + 1;
         com.fl1s.rewritten.timetravel.data.ReplayState.reset();
 
         scene.saveRecordingPlayers();
-        TimeTravel.config.save();
+        TimeTravel.timelineData.save();
         TimeTravel.broadcastHistory();
 
         if (killLive) {

@@ -15,7 +15,6 @@ public class TimelineCommands {
         LiteralArgumentBuilder<CommandSourceStack> commandBuilder = Commands.literal("timetravel");
 
         BaseCommands.register(commandBuilder);
-        SettingsCommands.register(commandBuilder);
 
         LiteralCommandNode<CommandSourceStack> node = dispatcher.register(commandBuilder);
         dispatcher.register(Commands.literal("tt").redirect(node));

@@ -1,5 +1,6 @@
 package com.fl1s.rewritten.timetravel.commands;
 
+import com.fl1s.rewritten.timetravel.TimeTravelConfig;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -10,14 +11,16 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
+
 import java.util.concurrent.CompletableFuture;
+
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
 
 public class BaseCommands {
-    private enum JumpMode { TO, FORWARD, BACK }
+    private enum JumpMode {TO, FORWARD, BACK}
 
     public static void register(LiteralArgumentBuilder<CommandSourceStack> parentBuilder) {
         parentBuilder.then(Commands.literal("start").executes(BaseCommands::start));
@@ -61,22 +64,12 @@ public class BaseCommands {
         String text = String.join("\n",
                 "Time Travel (/timetravel or /tt)",
                 "start | stop | status - start or stop the shared server clock, or check on it",
-                "reset confirm - wipe everything and reset the timeline",
+                "reset - wipe everything and reset the timeline",
                 "jump to <time> - jump to an exact server time (e.g. 5m, 1h30m)",
                 "jump forward <time> | jump back <time> - jump relative to the current time",
                 "jump return - go back to where you were before your last jump",
                 "mark <name> | unmark <name> | marks | jump mark <name> - bookmark time point",
-                "visits [player] - list a player's recorded visits",
-                "settings - show all settings",
-                "settings toggles <option> [true/false] - turn an option on or off:",
-                "  syncDayTime, jumpRequiresOp, chainDeath, trackItems, trackChat,",
-                "  hurtClones, showTimer, timerInTicks",
-                "settings maxJump <time> - cap the length of a single jump (0 = no limit)",
-                "settings preload <ticks> - how far ahead past selves are preloaded (0 = off)",
-                "settings jumpCooldown <ticks> - delay between jumps (0 = none)",
-                "settings modifyPlayer <player> <nickname> [type] <skin> - change how a player's past selves look",
-                "settings voice trackVoice|icon|interaction [true/false] - requires Simple Voice Chat",
-                "settings voice distance|threshold|cooldown <value> - tune past selves voices");
+                "visits [player] - list a player's recorded visits");
         context.getSource().sendSuccess(() -> Component.literal(text), false);
         return 1;
     }
@@ -108,7 +101,7 @@ public class BaseCommands {
     }
 
     private static CompletableFuture<Suggestions> suggestMarks(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
-        return SharedSuggestionProvider.suggest(TimeTravel.config.marks.keySet(), builder);
+        return SharedSuggestionProvider.suggest(TimeTravel.timelineData.marks.keySet(), builder);
     }
 
 
@@ -122,7 +115,7 @@ public class BaseCommands {
 
     private static int jumpMark(CommandContext<CommandSourceStack> context) {
         String name = StringArgumentType.getString(context, "name");
-        Long tick = TimeTravel.config.marks.get(name);
+        Long tick = TimeTravel.timelineData.marks.get(name);
         if (tick == null) {
             context.getSource().sendFailure(Component.literal("No mark named '" + name + "' (see /timetravel marks)"));
             return 0;
@@ -142,8 +135,8 @@ public class BaseCommands {
     private static int setMark(CommandContext<CommandSourceStack> context) {
         String name = StringArgumentType.getString(context, "name");
         long tick = TimeTravel.timelineTick;
-        TimeTravel.config.marks.put(name, tick);
-        TimeTravel.config.save();
+        TimeTravel.timelineData.marks.put(name, tick);
+        TimeTravel.timelineData.save();
         context.getSource().sendSuccess(() -> Component.literal("Mark '" + name + "' saved at " + TimeFormat.clock(tick)
                 + ". Jump there with /timetravel jump mark " + name), true);
         return 1;
@@ -151,22 +144,22 @@ public class BaseCommands {
 
     private static int removeMark(CommandContext<CommandSourceStack> context) {
         String name = StringArgumentType.getString(context, "name");
-        if (TimeTravel.config.marks.remove(name) == null) {
+        if (TimeTravel.timelineData.marks.remove(name) == null) {
             context.getSource().sendFailure(Component.literal("No mark named '" + name + "'"));
             return 0;
         }
-        TimeTravel.config.save();
+        TimeTravel.timelineData.save();
         context.getSource().sendSuccess(() -> Component.literal("Mark '" + name + "' removed"), true);
         return 1;
     }
 
     private static int listMarks(CommandContext<CommandSourceStack> context) {
-        if (TimeTravel.config.marks.isEmpty()) {
+        if (TimeTravel.timelineData.marks.isEmpty()) {
             context.getSource().sendSuccess(() -> Component.literal("No marks yet. Save one with /timetravel mark <name>"), false);
             return 1;
         }
         StringBuilder sb = new StringBuilder("Marks:");
-        TimeTravel.config.marks.entrySet().stream()
+        TimeTravel.timelineData.marks.entrySet().stream()
                 .sorted(java.util.Map.Entry.comparingByValue())
                 .forEach(e -> sb.append("\n  ").append(e.getKey()).append(" - ").append(TimeFormat.clock(e.getValue())));
         context.getSource().sendSuccess(() -> Component.literal(sb.toString()), false);
@@ -232,19 +225,21 @@ public class BaseCommands {
     private static int status(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
 
-        List<String> trackedItems = CommandUtils.getTrackedItemsFromReflection();
-        String tracking = trackedItems.isEmpty() ? "" : "Tracking " + CommandUtils.formatList(trackedItems) + ".\n";
+        boolean trackedItems = TimeTravelConfig.SERVER.trackItems.getAsBoolean();
+        String tracking = trackedItems
+                ? "Tracking items within " + TimeTravelConfig.SERVER.entityTrackingDistance.get() + " blocks.\n"
+                : "";
 
         int[] visits = {0};
         TimeTravel.timelineSceneManager.forEachRecordingPlayer(pd -> visits[0] += pd.getVisits().size());
 
         String voice = "Simple Voice Chat: " + (TimeTravel.voiceChatLoaded ? "Installed" : "Not present")
-                + " (voice of clones: " + (TimeTravel.trackVoice ? "on" : "off") + ").\n";
+                + " (voice of clones: " + (TimeTravelConfig.SERVER.trackVoice.getAsBoolean() ? "on" : "off") + ").\n";
 
         String status = (TimeTravel.isLooping ? "Timeline is running.\n" : "Timeline is not running.\n")
                 + "Server time: " + TimeFormat.clock(TimeTravel.timelineTick) + " (tick " + TimeTravel.timelineTick + ").\n"
                 + "Recorded visits: " + visits[0] + ", past selves queued: " + TimeTravel.countPendingClones() + ".\n"
-                + "Sync day time: " + TimeTravel.syncDayTime + ".\n"
+                + "Sync day time: " + TimeTravelConfig.SERVER.syncDayTime.getAsBoolean() + ".\n"
                 + tracking + voice;
 
         source.sendSuccess(() -> Component.literal(status), false);

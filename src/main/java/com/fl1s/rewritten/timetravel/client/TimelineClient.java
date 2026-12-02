@@ -1,7 +1,11 @@
 package com.fl1s.rewritten.timetravel.client;
 
-import com.fl1s.rewritten.timetravel.TimeTravel;
+import com.fl1s.rewritten.timetravel.TimeTravelConfig;
 import com.fl1s.rewritten.timetravel.net.*;
+import com.fl1s.rewritten.timetravel.net.payload.JumpRequestPayload;
+import com.fl1s.rewritten.timetravel.net.payload.TimelineHistoryPayload;
+import com.fl1s.rewritten.timetravel.net.payload.TimelineSyncPayload;
+import com.fl1s.rewritten.timetravel.net.payload.ToggleTimelinePayload;
 import com.fl1s.rewritten.timetravel.util.TimeFormat;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -33,6 +37,8 @@ public final class TimelineClient {
     public static final KeyMapping[] ALL_KEYS = {KEY_TOGGLE, KEY_RETURN, KEY_BACK, KEY_FORWARD, KEY_CONFIRM, KEY_CANCEL};
 
     private static final long NO_PREVIEW = -1L;
+
+    private static final int MAX_LOCAL_HISTORY = 50;
 
     private record JumpRecord(long from, long to) {
     }
@@ -79,8 +85,6 @@ public final class TimelineClient {
     private static final int COLOR_TICK = 0x40FFFFFF;
 
     private static boolean running = false;
-    private static boolean showTicks = false;
-    private static boolean showHud = true;
     private static long displayTick = 0;
     private static long previewTick = NO_PREVIEW;
     private static long previewVisual = NO_PREVIEW;
@@ -95,16 +99,14 @@ public final class TimelineClient {
     private static Component cachedLine1;
 
     public static void onSync(TimelineSyncPayload payload) {
-        running = payload.running();
-        showTicks = payload.showTicks();
-        showHud = payload.showHud();
+        running = payload.isLooping();
         if (synced && Math.abs(payload.tick() - displayTick) > 40) {
-            if (payload.tick() == 0 && !payload.running()) {
+            if (payload.tick() == 0 && !payload.isLooping()) {
                 history.clear();
             } else {
                 returnTick = displayTick;
                 history.add(new JumpRecord(displayTick, payload.tick()));
-                if (history.size() > 50) history.removeFirst();
+                while (history.size() > MAX_LOCAL_HISTORY) history.removeFirst();
             }
         }
         synced = true;
@@ -215,9 +217,7 @@ public final class TimelineClient {
     }
 
     private static void updateViewCenter() {
-        long targetCenter = previewTick != NO_PREVIEW
-                ? (previewVisual != NO_PREVIEW ? previewVisual : previewTick)
-                : displayTick;
+        long targetCenter = previewTick != NO_PREVIEW ? (previewVisual != NO_PREVIEW ? previewVisual : previewTick) : displayTick;
 
         if (viewCenterVisual == Long.MIN_VALUE) {
             viewCenterVisual = targetCenter;
@@ -255,38 +255,33 @@ public final class TimelineClient {
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
-        if (!running || !showHud || !TimeTravel.showTimelineInfo) return;
+        if (!running || !TimeTravelConfig.CLIENT.showTimelineInfo.get()) return;
         if (mc.screen != null) return;
 
+        boolean showTicks = TimeTravelConfig.CLIENT.displayTimeInTicks.getAsBoolean();
         boolean previewing = previewTick != NO_PREVIEW;
 
-        if (TimeTravel.compactHud) {
-            Component line = previewing ? buildPreviewCompactLine() : buildLine1(displayTick);
+        if (TimeTravelConfig.CLIENT.compactHud.get()) {
+            Component line = previewing ? buildPreviewCompactLine(showTicks) : buildLine1(displayTick, showTicks);
             renderCompact(graphics, mc, line, previewing);
             return;
         }
 
-        renderExpandedHud(graphics, mc, previewing);
+        renderExpandedHud(graphics, mc, previewing, showTicks);
     }
 
-    private static Component buildPreviewCompactLine() {
-        return Component.translatable("hud.timetravel_rewritten.target",
-                TimeFormat.format(previewTick, showTicks),
-                TimeFormat.delta(previewTick - displayTick, showTicks));
+    private static Component buildPreviewCompactLine(boolean showTicks) {
+        return Component.translatable("hud.timetravel_rewritten.target", TimeFormat.format(previewTick, showTicks), TimeFormat.delta(previewTick - displayTick, showTicks));
     }
 
-    private static Component buildPreviewTargetLine() {
-        String key = previewTick < displayTick
-                ? "hud.timetravel_rewritten.target.past"
-                : "hud.timetravel_rewritten.target.future";
-        return Component.translatable(key,
-                TimeFormat.format(previewTick, showTicks),
-                TimeFormat.delta(previewTick - displayTick, showTicks));
+    private static Component buildPreviewTargetLine(boolean showTicks) {
+        String key = previewTick < displayTick ? "hud.timetravel_rewritten.target.past" : "hud.timetravel_rewritten.target.future";
+        return Component.translatable(key, TimeFormat.format(previewTick, showTicks), TimeFormat.delta(previewTick - displayTick, showTicks));
     }
 
-    private static void renderExpandedHud(GuiGraphics graphics, Minecraft mc, boolean previewing) {
-        Component line1 = buildLine1(displayTick);
-        Component line2 = previewing ? buildPreviewTargetLine() : null;
+    private static void renderExpandedHud(GuiGraphics graphics, Minecraft mc, boolean previewing, boolean showTicks) {
+        Component line1 = buildLine1(displayTick, showTicks);
+        Component line2 = previewing ? buildPreviewTargetLine(showTicks) : null;
 
         int panelW = PANEL_W;
         int panelH = previewing ? PANEL_H_PREVIEW : PANEL_H_NORMAL;
@@ -294,9 +289,9 @@ public final class TimelineClient {
         int gw = graphics.guiWidth();
         int gh = graphics.guiHeight();
 
-        float s = TimeTravel.hudScale;
+        float s = TimeTravelConfig.CLIENT.hudScale.get().floatValue();
         int px = gw - (int) (panelW * s) - SCREEN_MARGIN;
-        int py = TimeTravel.hudAtBottom ? gh - (int) (BOTTOM_OFFSET / s) - panelH : TOP_MARGIN;
+        int py = TimeTravelConfig.CLIENT.hudAtBottom.get() ? gh - (int) (BOTTOM_OFFSET / s) - panelH : TOP_MARGIN;
 
         boolean scaled = Math.abs(s - 1.0f) > 1e-4f;
         if (scaled) {
@@ -314,9 +309,8 @@ public final class TimelineClient {
         }
     }
 
-    private static void drawPanel(GuiGraphics graphics, Font font, Component line1, Component line2,
-                                  boolean previewing, int px, int py, int panelW, int panelH) {
-        ResourceLocation tex = TimeTravel.isDarkHud ? HUD_DARK_TEXTURE : HUD_TEXTURE;
+    private static void drawPanel(GuiGraphics graphics, Font font, Component line1, Component line2, boolean previewing, int px, int py, int panelW, int panelH) {
+        ResourceLocation tex = TimeTravelConfig.CLIENT.isDarkHud.get() ? HUD_DARK_TEXTURE : HUD_TEXTURE;
         int vOff = previewing ? TEX_PREVIEW_V : TEX_NORMAL_V;
         graphics.blit(tex, px, py, 0, vOff, panelW, panelH, TEX_W, TEX_H);
 
@@ -342,9 +336,9 @@ public final class TimelineClient {
         int boxW = lineW + 12;
         int boxH = mc.font.lineHeight + 8;
 
-        float s = TimeTravel.hudScale;
+        float s = TimeTravelConfig.CLIENT.hudScale.get().floatValue();
         int px = gw - (int) (boxW * s) - SCREEN_MARGIN;
-        int py = TimeTravel.hudAtBottom ? gh - (int) (BOTTOM_OFFSET / s) - (int) (boxH * s) : TOP_MARGIN;
+        int py = TimeTravelConfig.CLIENT.hudAtBottom.get() ? gh - (int) (BOTTOM_OFFSET / s) - (int) (boxH * s) : TOP_MARGIN;
 
         graphics.pose().pushPose();
         graphics.pose().translate(px, py, 0);
@@ -370,8 +364,7 @@ public final class TimelineClient {
         return cx + (int) Math.round(d * (width / 2.0) / half);
     }
 
-    private static void renderTimelineBar(GuiGraphics g, ResourceLocation tex, int cx, int y, int width,
-                                          long display, long center, long preview, long ret, boolean previewing) {
+    private static void renderTimelineBar(GuiGraphics g, ResourceLocation tex, int cx, int y, int width, long display, long center, long preview, long ret, boolean previewing) {
         if (width < 20) return;
 
         int x0 = cx - width / 2;
@@ -424,8 +417,7 @@ public final class TimelineClient {
         g.fill(pxNow, y - 2, pxNow + 1, y + h + 2, COLOR_NOW);
     }
 
-    private static void drawHistoryArrows(GuiGraphics g, ResourceLocation tex, int cx, int y, int width,
-                                          long half, long center, boolean previewing) {
+    private static void drawHistoryArrows(GuiGraphics g, ResourceLocation tex, int cx, int y, int width, long half, long center, boolean previewing) {
         int arrowY = y - TEX_ARROW_SIZE;
         int branchY = arrowY - 3;
 
@@ -456,8 +448,7 @@ public final class TimelineClient {
         return previewing ? alpha / 4 : alpha;
     }
 
-    private static void drawPreviewArrows(GuiGraphics g, ResourceLocation tex, int cx, int y, int width,
-                                          long half, long center, long display, long preview) {
+    private static void drawPreviewArrows(GuiGraphics g, ResourceLocation tex, int cx, int y, int width, long half, long center, long display, long preview) {
         if (preview == NO_PREVIEW) return;
 
         int arrowY = y - TEX_ARROW_SIZE;
@@ -478,7 +469,7 @@ public final class TimelineClient {
         g.blit(tex, pxPreview - 3, arrowY, TEX_ARROW_DOWN_U, TEX_ARROW_DOWN_V, TEX_ARROW_SIZE, TEX_ARROW_SIZE, TEX_W, TEX_H);
     }
 
-    private static Component buildLine1(long tick) {
+    private static Component buildLine1(long tick, boolean showTicks) {
         if (tick != cachedLine1Tick || showTicks != cachedLine1Ticks || cachedLine1 == null) {
             cachedLine1Tick = tick;
             cachedLine1Ticks = showTicks;

@@ -5,19 +5,16 @@ import com.fl1s.rewritten.timetravel.clone.CloneManager;
 import com.fl1s.rewritten.timetravel.compat.VoicechatInteractionCompat;
 import com.fl1s.rewritten.timetravel.compat.anim.AnimRelay;
 import com.fl1s.rewritten.timetravel.compat.anim.AttackRelay;
-import com.fl1s.rewritten.timetravel.config.TimeTravelConfigNeoForge;
-import com.fl1s.rewritten.timetravel.data.PlayerData;
-import com.fl1s.rewritten.timetravel.data.TimelineSession;
+import com.fl1s.rewritten.timetravel.data.*;
+import com.fl1s.rewritten.timetravel.world.storage.TimelineData;
 import com.fl1s.rewritten.timetravel.journal.BlockJournal;
 import com.fl1s.rewritten.timetravel.journal.JournalRegistry;
 import com.fl1s.rewritten.timetravel.mob.MobBinding;
 import com.fl1s.rewritten.timetravel.mob.MobTrailJournal;
 import com.fl1s.rewritten.timetravel.mocap.MocapAdapter;
-import com.fl1s.rewritten.timetravel.net.TimelineHistoryPayload;
+import com.fl1s.rewritten.timetravel.net.payload.TimelineHistoryPayload;
 import com.fl1s.rewritten.timetravel.net.TimelineNet;
-import com.fl1s.rewritten.timetravel.net.TimelineSyncPayload;
-import com.fl1s.rewritten.timetravel.data.Clones;
-import com.fl1s.rewritten.timetravel.data.Skin;
+import com.fl1s.rewritten.timetravel.net.payload.TimelineSyncPayload;
 import com.fl1s.rewritten.timetravel.util.TimelineSceneManager;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
@@ -29,11 +26,13 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
@@ -53,50 +52,20 @@ public class TimeTravel {
 	public static final String MOD_ID = "timetravel_rewritten";
 	public static final Logger TIMELINE_LOGGER = LoggerFactory.getLogger("TimeTravel");
 	public static final boolean DEBUG = Boolean.getBoolean("timetravel_rewritten/timetravel.debug");
+
 	public static MinecraftServer server;
 	public static ServerLevel serverLevel;
-	public static boolean isDarkHud;
 
 	public static boolean isLooping;
 	public static long timelineTick;
 	public static long dayTimeOrigin;
-	public static boolean syncDayTime;
-	public static boolean jumpRequiresOp;
-	public static long maxJumpTicks;
-	public static int jumpCooldownTicks = 20;
-	public static boolean showTimelineMessages;
-
-	public static boolean chainDeath;
-
-	public static boolean showTimelineInfo;
-	public static boolean knightOfTimeMode;
-	public static boolean flowerManMode;
-	public static boolean displayTimeInTicks;
-	public static boolean trackItems;
-	public static boolean oldSfx;
-	public static int entityTrackingDistance;
-	public static boolean trackChat;
-	public static boolean hurtPastSelves;
-
-	public static float hudScale = 1.0f;
-	public static boolean hudAtBottom = false;
-	public static boolean compactHud = false;
-	public static int maxHistorySize;
 
 	public static boolean voiceChatLoaded;
 	public static boolean voiceInteractionLoaded;
-	public static boolean voiceInteractionEnabled;
-	public static int voiceInteractionThresholdDb;
-	public static int voiceInteractionCooldownTicks;
-	public static float voiceAudioDistance;
-	public static boolean showPlayerVoiceIcon;
-	public static boolean trackVoice;
 
-	public static TimeTravelConfig config;
+	public static TimelineData timelineData;
 	public static TimelineSceneManager timelineSceneManager;
 	public static Path worldFolder;
-
-	public static int cloneLookaheadTicks = 0;
 
 	public static final JournalRegistry JOURNALS = new JournalRegistry();
 
@@ -109,7 +78,10 @@ public class TimeTravel {
 	public TimeTravel(IEventBus modEventBus, ModContainer modContainer) {
 		TIMELINE_LOGGER.info("Initializing TimeTravel mod");
 
-		modContainer.registerConfig(ModConfig.Type.SERVER, TimeTravelConfigNeoForge.SERVER_SPEC);
+		modContainer.registerConfig(ModConfig.Type.SERVER, TimeTravelConfig.serverSpec);
+		if (FMLEnvironment.dist == Dist.CLIENT) {
+			modContainer.registerConfig(ModConfig.Type.CLIENT, TimeTravelConfig.clientSpec);
+		}
 
 		ModList modList = ModList.get();
 		voiceChatLoaded = modList.isLoaded("voicechat");
@@ -232,23 +204,27 @@ public class TimeTravel {
 		if (isLooping && pd != null && pd.getCurrentVisit() != null) {
 			session().visits.endVisit(pd);
 			timelineSceneManager.saveRecordingPlayers();
-			config.save();
+			timelineData.save();
 		}
 	}
 
 	public static void onServerStopping() {
+		if (timelineData != null) {
+			timelineData.isLooping = isLooping;
+			timelineData.timelineTick = timelineTick;
+			timelineData.dayTimeOrigin = dayTimeOrigin;
+		}
+
 		if (isLooping) {
 			MobTrailJournal.releaseAll();
 			session().visits.endAllVisits();
 			session().clones.stopAll();
 			timelineSceneManager.saveRecordingPlayers();
-			config.isLooping = true;
-			config.timelineTick = timelineTick;
 		}
 		BlockJournal.flushWatches();
 		JOURNALS.saveAll();
 		MobBinding.save();
-		if (worldFolder != null && config != null) config.save();
+		if (worldFolder != null && timelineData != null) timelineData.save();
 		VoicechatInteractionCompat.clearCooldowns();
 	}
 
@@ -307,12 +283,12 @@ public class TimeTravel {
 	}
 
 	public static void sendSync(ServerPlayer player) {
-		TimelineNet.sendToPlayer(player, new TimelineSyncPayload(timelineTick, isLooping, displayTimeInTicks, showTimelineInfo));
+		TimelineNet.sendToPlayer(player, new TimelineSyncPayload(timelineTick, isLooping));
 	}
 
 	public static void broadcastSync() {
 		if (server == null) return;
-		TimelineSyncPayload payload = new TimelineSyncPayload(timelineTick, isLooping, displayTimeInTicks, showTimelineInfo);
+		TimelineSyncPayload payload = new TimelineSyncPayload(timelineTick, isLooping);
 		for (ServerPlayer player : playersSnapshot()) {
 			if (isClone(player)) continue;
 			TimelineNet.sendToPlayer(player, payload);
@@ -348,14 +324,15 @@ public class TimeTravel {
 			TIMELINE_LOGGER.error("Cannot modify attributes: player '{}' not found in recording players", targetPlayerName);
 			return;
 		}
-
 		targetPlayer.setNickname(newPlayerNickname);
 		targetPlayer.setSkin(newSkin);
 		TIMELINE_LOGGER.info("Modified attributes for player '{}' -> '{}' with skin '{}'", targetPlayerName, newPlayerNickname, newSkin.value);
 	}
 
-	public static void updateEntitiesToTrack(boolean items) {
-		MocapAdapter.updateEntitiesToTrack(items, entityTrackingDistance);
+	public static void updateEntitiesToTrack() {
+		MocapAdapter.updateEntitiesToTrack(
+				TimeTravelConfig.SERVER.trackItems.get(),
+				TimeTravelConfig.SERVER.entityTrackingDistance.get());
 	}
 
 	public static void removeAllRecordings() {

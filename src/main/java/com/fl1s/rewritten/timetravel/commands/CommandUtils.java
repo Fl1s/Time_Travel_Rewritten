@@ -27,37 +27,8 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 public class CommandUtils {
-    public static List<String> getTrackedItemsFromReflection() {
-        List<String> trackedItems = new ArrayList<>();
-
-        Class<?> timeTravelClass = TimeTravel.class;
-
-        for (Field field : timeTravelClass.getDeclaredFields()) {
-            if (field.getName().startsWith("track") && field.getType() == boolean.class) {
-                try {
-                    // In case fields aren't public
-                    field.setAccessible(true);
-
-                    if (field.getBoolean(null)) {
-                        String rawName = field.getName();
-
-                        // Convert "trackItems" to "Items"
-                        String baseName = rawName.substring("track".length());
-
-                        // Convert camelCase ("Items") to space-separated ("Items") and then lowercase ("items")
-                        String readableName = Pattern.compile("(?<=[a-z])(?=[A-Z])").matcher(baseName).replaceAll(" ").toLowerCase();
-                        trackedItems.add(readableName);
-                    }
-                } catch (IllegalAccessException e) {
-                    TimelineCommands.TIMELINE_COMMANDS_LOGGER.error("Failed to access reflection field: " + field.getName(), e);
-                }
-            }
-        }
-        return trackedItems;
-    }
-
     public static @NotNull String formatList(List<String> items) {
-        if (items.size() == 0) return "";
+        if (items.isEmpty()) return "";
         if (items.size() == 1) return items.get(0);
         if (items.size() == 2) return items.get(0) + " and " + items.get(1);
 
@@ -138,22 +109,5 @@ public class CommandUtils {
             case "t", "tick", "ticks", "" -> Math.round(value);
             default -> throw new IllegalArgumentException("Unknown time unit: " + suffix);
         };
-    }
-
-
-    @SuppressWarnings("unchecked")
-    public static LiteralArgumentBuilder<CommandSourceStack> toggleCommand(Supplier<Boolean> getter, String name, Command command) {
-        String spacedName = Pattern.compile("(?<=[a-z])(?=[A-Z])").matcher(name).replaceAll(" ").toLowerCase();
-        String finalName = spacedName.substring(0,1).toUpperCase() + spacedName.substring(1).toLowerCase();
-
-        LiteralArgumentBuilder<CommandSourceStack> builder = Commands.literal(name);
-
-        return LiteralArgumentBuilder.<CommandSourceStack>literal(name)
-                .executes(context -> {
-                    context.getSource().sendSuccess(() -> Component.literal(finalName + " is set to: " + getter.get()), false);
-                    return 1;
-                })
-                .then(Commands.argument("value", BoolArgumentType.bool())
-                        .executes(command));
     }
 }

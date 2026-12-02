@@ -1,11 +1,13 @@
 package com.fl1s.rewritten.timetravel.clone;
 
+import com.fl1s.rewritten.timetravel.TimeTravelConfig;
 import com.fl1s.rewritten.timetravel.compat.anim.AttackRelay;
 import com.fl1s.rewritten.timetravel.compat.anim.BetterCombatIdleRelay;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.TimeTravel;
 import com.fl1s.rewritten.timetravel.data.Visit;
 import com.fl1s.rewritten.timetravel.data.Clones;
+import com.fl1s.rewritten.timetravel.entity.EntityStateJournal;
 import com.fl1s.rewritten.timetravel.entity.FishingHookExt;
 import com.fl1s.rewritten.timetravel.util.TimelineSceneManager;
 import net.minecraft.core.particles.ParticleTypes;
@@ -19,17 +21,23 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.projectile.ThrownEnderpearl;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class CloneTracks {
     private CloneTracks() {
@@ -38,6 +46,8 @@ public final class CloneTracks {
     public static final int FISH_CAST = 0;
     public static final int FISH_BITE = 1;
     public static final int FISH_REEL = 2;
+    private static final Map<UUID, Long> suppressedSwingTick = new ConcurrentHashMap<>();
+
 
     private static UUID reeling;
 
@@ -80,6 +90,11 @@ public final class CloneTracks {
             visit.lastFlying = flying;
         }
 
+        if (TimeTravelConfig.SERVER.pastSelfAttacks.getAsBoolean()
+                && player.swinging && player.swingTime == 0 && player.containerMenu == player.inventoryMenu) {
+            onSwing(player);
+        }
+
         Entity vehicle = player.getVehicle();
         String vehicleId = vehicle == null ? null : vehicle.getUUID().toString();
         if (!Objects.equals(visit.lastVehicle, vehicleId)) {
@@ -106,10 +121,22 @@ public final class CloneTracks {
 
     public static void onAttack(ServerPlayer player, Entity target) {
         if (AttackRelay.isInsideBcHandler()) return;
-        if (target instanceof Player) return;
         Visit visit = recordedVisit(player);
         if (visit == null) return;
-        visit.attacks.add(new Visit.AttackEvent(TimeTravel.timelineTick, target.getUUID().toString()));
+        long tick = TimeTravel.timelineTick;
+        if (!visit.attacks.isEmpty() && visit.attacks.getLast().tick == tick) {
+            visit.attacks.getLast().target = target.getUUID().toString();
+            return;
+        }
+        visit.attacks.add(new Visit.AttackEvent(tick, target.getUUID().toString()));
+    }
+
+    public static void onSwing(ServerPlayer player) {
+        Visit visit = recordedVisit(player);
+        if (visit == null) return;
+        long tick = TimeTravel.timelineTick;
+        if (!visit.attacks.isEmpty() && visit.attacks.get(visit.attacks.size() - 1).tick == tick) return;
+        visit.attacks.add(new Visit.AttackEvent(tick, null));
     }
 
     public static void onTotem(ServerPlayer player) {
@@ -291,29 +318,70 @@ public final class CloneTracks {
 
     private static void applyAttacks(Visit visit, ServerPlayer clone, long now) {
         List<Visit.AttackEvent> list = visit.attacks;
-        if (list == null || list.isEmpty()) return;
-        if (!(clone.level() instanceof ServerLevel level)) return;
-        int lo = 0;
-        int hi = list.size();
+        if (list == null || list.isEmpty() || !(clone.level() instanceof ServerLevel level)) return;
+
+        int lo = 0, hi = list.size();
         while (lo < hi) {
             int mid = (lo + hi) >>> 1;
             if (list.get(mid).tick < now) lo = mid + 1;
             else hi = mid;
         }
+
         for (int i = lo; i < list.size() && list.get(i).tick == now; i++) {
-            UUID id;
+            Entity target = findTarget(clone, level, list.get(i).target);
+            if (target == null || target == clone || target.isRemoved()) continue;
+            if (EntityStateJournal.isTracked(target)) continue;
+            if (clone.distanceToSqr(target) > 36.0) continue;
+
+            if (target instanceof ServerPlayer spTarget) spTarget.spawnInvulnerableTime = 0;
+            clone.attackStrengthTicker = 100;
+
+            AttributeInstance dmgAttr = clone.getAttribute(Attributes.ATTACK_DAMAGE);
+            if (dmgAttr != null && dmgAttr.getBaseValue() <= 0.0) dmgAttr.setBaseValue(1.0);
+
+            ItemStack weapon = clone.getMainHandItem();
+            weapon.forEachModifier(EquipmentSlot.MAINHAND, (attr, mod) -> {
+                AttributeInstance inst = clone.getAttribute(attr);
+                if (inst != null) {
+                    inst.removeModifier(mod.id());
+                    inst.addTransientModifier(mod);
+                }
+            });
             try {
-                id = UUID.fromString(list.get(i).target);
-            } catch (IllegalArgumentException ex) {
-                continue;
+                clone.attack(target);
+            } finally {
+                weapon.forEachModifier(EquipmentSlot.MAINHAND, (attr, mod) -> {
+                    AttributeInstance inst = clone.getAttribute(attr);
+                    if (inst != null) inst.removeModifier(mod.id());
+                });
             }
-            Entity target = level.getEntity(id);
-            if (target == null || target.isRemoved()) continue;
-            double d2 = clone.distanceToSqr(target);
-            if (d2 > 36.0) continue;
-            clone.attack(target);
         }
     }
+
+    private static Entity findTarget(ServerPlayer clone, ServerLevel level, String uuidStr) {
+        if (uuidStr != null) {
+            try {
+                Entity byUuid = level.getEntity(UUID.fromString(uuidStr));
+                if (byUuid != null && !byUuid.isRemoved() && byUuid != clone) return byUuid;
+            } catch (IllegalArgumentException ignored) {}
+        }
+
+        if (!TimeTravelConfig.SERVER.pastSelfAttacks.getAsBoolean()) return null;
+
+        double reach = 3.2;
+        Vec3 eye = clone.getEyePosition();
+        Vec3 look = clone.getViewVector(1.0F);
+        Vec3 end = eye.add(look.scale(reach));
+        AABB box = clone.getBoundingBox().expandTowards(look.scale(reach)).inflate(1.0);
+
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(
+                clone, eye, end, box,
+                e -> e instanceof ServerPlayer && !e.isSpectator() && e != clone,
+                reach * reach
+        );
+        return hit != null ? hit.getEntity() : null;
+    }
+
 
     private static void applyTotems(Visit visit, ServerPlayer clone, long now) {
         List<Long> list = visit.totems;

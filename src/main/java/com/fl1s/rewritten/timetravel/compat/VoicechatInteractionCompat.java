@@ -1,6 +1,7 @@
 package com.fl1s.rewritten.timetravel.compat;
 
 import com.fl1s.rewritten.timetravel.TimeTravel;
+import com.fl1s.rewritten.timetravel.TimeTravelConfig;
 import com.fl1s.rewritten.timetravel.compat.voicechat.AudioUtils;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -29,8 +30,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * vcinteraction.
  * <p>
  * Threshold and cooldown for replay-entity emission are taken from our own
- * config ({@link TimeTravel#voiceInteractionThresholdDb},
- * {@link TimeTravel#voiceInteractionCooldownTicks}).
+ * config ({@link TimeTravelConfig.Server#voiceInteractionThresholdDb},
+ * {@link TimeTravelConfig.Server#voiceInteractionCooldownTicks}).
  */
 public final class VoicechatInteractionCompat {
 
@@ -102,7 +103,7 @@ public final class VoicechatInteractionCompat {
 
         long gameTime = level.getGameTime();
         Long lastEmit = cooldowns.get(entity.getUUID());
-        if (lastEmit != null && gameTime - lastEmit < TimeTravel.voiceInteractionCooldownTicks) return;
+        if (lastEmit != null && gameTime - lastEmit < TimeTravelConfig.SERVER.voiceInteractionCooldownTicks.get()) return;
 
         cooldowns.put(entity.getUUID(), gameTime);
         entity.gameEvent(voiceEvent);

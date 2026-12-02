@@ -1,6 +1,7 @@
 package com.fl1s.rewritten.timetravel.util;
 
 import com.fl1s.rewritten.timetravel.TimeTravel;
+import com.fl1s.rewritten.timetravel.TimeTravelConfig;
 import com.fl1s.rewritten.timetravel.data.TimelineSession;
 import com.fl1s.rewritten.timetravel.clone.CloneTracks;
 import com.fl1s.rewritten.timetravel.compat.VoicechatCompat;
@@ -26,7 +27,7 @@ public final class VisitManager {
     }
 
     public void beginVisit(ServerPlayer player, PlayerData pd, int arrivalDir) {
-        Visit visit = new Visit(TimeTravel.config.nextVisitId++, TimeTravel.timelineTick);
+        Visit visit = new Visit(TimeTravel.timelineData.nextVisitId++, TimeTravel.timelineTick);
         visit.arrivalDir = arrivalDir;
         visit.startDim = player.level().dimension().location().toString();
         visit.sx = player.getX();
@@ -68,7 +69,7 @@ public final class VisitManager {
                     visit.id, pd.getName());
         } else if (!visit.pieces.isEmpty() && visit.endTick > visit.startTick) {
             pd.getVisits().add(visit);
-            if (TimeTravel.trackVoice) VoicechatCompat.saveVisitAudio(pd, visit.id);
+            if (TimeTravelConfig.SERVER.trackVoice.getAsBoolean()) VoicechatCompat.saveVisitAudio(pd, visit.id);
             TimeTravel.TIMELINE_LOGGER.info("Visit {} of '{}' saved: ticks {}..{}, {} piece(s)",
                     visit.id, pd.getName(), visit.startTick, visit.endTick, visit.pieces.size());
         } else {

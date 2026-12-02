@@ -23,9 +23,9 @@ public class PlayConnectionEvent {
         }
         final PlayerData playerData = existingData;
 
-        if (TimeTravel.config != null && TimeTravel.config.firstStart) {
-            TimeTravel.config.firstStart = false;
-            TimeTravel.config.save();
+        if (TimeTravel.timelineData != null && TimeTravel.timelineData.firstStart) {
+            TimeTravel.timelineData.firstStart = false;
+            TimeTravel.timelineData.save();
 
             try {
                 GameProfile profile = player.getGameProfile();

@@ -1,8 +1,9 @@
 package com.fl1s.rewritten.timetravel.client;
 
 import com.fl1s.rewritten.timetravel.TimeTravel;
-import com.fl1s.rewritten.timetravel.net.CloneAppearPayload;
-import com.fl1s.rewritten.timetravel.net.CloneVanishPayload;
+import com.fl1s.rewritten.timetravel.TimeTravelConfig;
+import com.fl1s.rewritten.timetravel.net.payload.CloneAppearPayload;
+import com.fl1s.rewritten.timetravel.net.payload.CloneVanishPayload;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -242,7 +243,7 @@ public final class CloneVanishFx {
         int g = (original >> 8) & 255;
         int b = original & 255;
         a = Math.round(a * bodyAlpha);
-        if (TimeTravel.flowerManMode) {
+        if (TimeTravelConfig.CLIENT.specialMode.get() == TimeTravelConfig.TimeTravelMode.FLOWER_MAN) {
             float s = Mth.clamp((1.0F - tintGb) * 2.0F, 0.0F, 1.0F);
             int rainbow = Mth.hsvToRgb(hue(0.0F), 0.6F, 1.0F);
             r = Math.round(Mth.lerp(s, r, r * 0.3F + ((rainbow >> 16) & 255) * 0.7F));
@@ -257,7 +258,7 @@ public final class CloneVanishFx {
             }
             return (a << 24) | (r << 16) | (g << 8) | b;
         }
-        if (TimeTravel.knightOfTimeMode) {
+        if (TimeTravelConfig.CLIENT.specialMode.get() == TimeTravelConfig.TimeTravelMode.KNIGHT_OF_TIME) {
             g = Math.round(g * tintGb);
             b = Math.round(b * tintGb);
         } else {
@@ -354,9 +355,9 @@ public final class CloneVanishFx {
             petals.clear();
             return;
         }
-        boolean spritesEnabled = TimeTravel.knightOfTimeMode && poseStack != null;
-        boolean flowerEnabled = TimeTravel.flowerManMode && poseStack != null;
-        if (!TimeTravel.flowerManMode) petals.clear();
+        boolean spritesEnabled = TimeTravelConfig.isKnightOfTime() && poseStack != null;
+        boolean flowerEnabled = TimeTravelConfig.isFlowerMan() && poseStack != null;
+        if (!TimeTravelConfig.isFlowerMan()) petals.clear();
         MultiBufferSource.BufferSource buffer = (spritesEnabled || flowerEnabled) ? mc.renderBuffers().bufferSource() : null;
         float now = level.getGameTime() + partialTick;
         boolean drew = false;

@@ -1,7 +1,6 @@
 package com.fl1s.rewritten.timetravel.client;
 
 import com.fl1s.rewritten.timetravel.TimeTravel;
-import com.fl1s.rewritten.timetravel.config.TimeTravelConfigNeoForge;
 import com.fl1s.rewritten.timetravel.net.TimelineNet;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -12,7 +11,6 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
@@ -22,7 +20,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @EventBusSubscriber(modid = TimeTravel.MOD_ID, value = Dist.CLIENT)
 public class TimeTravelClientMod {
     public TimeTravelClientMod(ModContainer container) {
-        container.registerConfig(ModConfig.Type.CLIENT, TimeTravelConfigNeoForge.CLIENT_SPEC);
         if (!ModList.get().isLoaded("configured")) {
             container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         }

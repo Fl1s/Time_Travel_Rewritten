@@ -35,9 +35,9 @@ public final class Timeline {
         }
 
         TimeTravel.isLooping = true;
-        TimeTravel.config.isLooping = true;
+        TimeTravel.timelineData.isLooping = true;
         TimeTravel.dayTimeOrigin = TimeTravel.serverLevel.getDayTime() - TimeTravel.timelineTick;
-        TimeTravel.config.dayTimeOrigin = TimeTravel.dayTimeOrigin;
+        TimeTravel.timelineData.dayTimeOrigin = TimeTravel.dayTimeOrigin;
 
         MobSpawnJournal.snapshotInitial();
         MobStateJournal.snapshotInitial();
@@ -56,7 +56,7 @@ public final class Timeline {
         TimeTravel.forEachOnlineRecorded(s.visits::beginVisit);
         TimeTravel.JOURNALS.rebuildUpcomingAll();
         ProcessJournal.snapshotOrigins(TimeTravel.server.getPlayerList().getPlayers());
-        TimeTravel.config.save();
+        TimeTravel.timelineData.save();
         TimeTravel.broadcastSync();
         TimeTravel.TIMELINE_LOGGER.info("Timeline started at tick {}", TimeTravel.timelineTick);
         TimelineEventBus.fireStart();
@@ -76,11 +76,11 @@ public final class Timeline {
         MobBinding.save();
 
         TimeTravel.isLooping = false;
-        TimeTravel.config.isLooping = false;
-        TimeTravel.config.timelineTick = TimeTravel.timelineTick;
+        TimeTravel.timelineData.isLooping = false;
+        TimeTravel.timelineData.timelineTick = TimeTravel.timelineTick;
         TimeTravel.timelineSceneManager.saveRecordingPlayers();
         VoicechatInteractionCompat.clearCooldowns();
-        TimeTravel.config.save();
+        TimeTravel.timelineData.save();
         TimeTravel.broadcastSync();
         TimelineEventBus.fireStop();
     }
@@ -100,12 +100,12 @@ public final class Timeline {
         TimeTravel.timelineSceneManager.forEachRecordingPlayer(pd -> pd.getVisits().clear());
 
         TimeTravel.timelineTick = 0;
-        TimeTravel.config.timelineTick = 0;
-        TimeTravel.config.nextVisitId = 1;
+        TimeTravel.timelineData.timelineTick = 0;
+        TimeTravel.timelineData.nextVisitId = 1;
         TimeTravel.timelineSceneManager.forEachRecordingPlayer(pd -> pd.setLastJumpServerTick(-1));
         s.lastJumpOrigin = -1;
         s.clones.markNeedsRebuild();
-        TimeTravel.config.save();
+        TimeTravel.timelineData.save();
         TimeTravel.broadcastSync();
     }
 
@@ -114,10 +114,10 @@ public final class Timeline {
         if (!MocapAdapter.isReady()) return "Mocap is not ready yet";
 
         target = Math.max(0, target);
-        if (TimeTravel.maxJumpTicks > 0) {
-            long min = Math.max(0, TimeTravel.timelineTick - TimeTravel.maxJumpTicks);
-            long max = TimeTravel.timelineTick + TimeTravel.maxJumpTicks;
-            target = Math.min(max, Math.max(min, target));
+        if (TimeTravelConfig.SERVER.maxJumpTicks.get() > 0) {
+            long min = Math.max(0, TimeTravel.timelineTick - TimeTravelConfig.SERVER.maxJumpTicks.get());
+            long max = TimeTravel.timelineTick + TimeTravelConfig.SERVER.maxJumpTicks.get();
+            target = Math.clamp(target, min, max);
         }
         if (target == TimeTravel.timelineTick) return "Already at " + TimeFormat.clock(target);
 
@@ -125,8 +125,8 @@ public final class Timeline {
         PlayerData initiatorPd = TimeTravel.timelineSceneManager.getRecordingPlayer(initiatorName);
         long nowServerTick = TimeTravel.server.getTickCount();
         if (initiatorPd != null) {
-            if (TimeTravel.jumpCooldownTicks > 0 && initiatorPd.getLastJumpServerTick() >= 0
-                    && nowServerTick - initiatorPd.getLastJumpServerTick() < TimeTravel.jumpCooldownTicks) {
+            if (TimeTravelConfig.SERVER.jumpCooldownTicks.get() > 0 && initiatorPd.getLastJumpServerTick() >= 0
+                    && nowServerTick - initiatorPd.getLastJumpServerTick() < TimeTravelConfig.SERVER.jumpCooldownTicks.get()) {
                 return "Time jump cooldown - wait a moment";
             }
             initiatorPd.setLastJumpServerTick(nowServerTick);
@@ -149,8 +149,8 @@ public final class Timeline {
         clones.stopAll();
 
         TimeTravel.timelineTick = target;
-        TimeTravel.config.timelineTick = target;
-        if (TimeTravel.syncDayTime && TimeTravel.serverLevel.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT)) {
+        TimeTravel.timelineData.timelineTick = target;
+        if (TimeTravelConfig.SERVER.syncDayTime.getAsBoolean() && TimeTravel.serverLevel.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT)) {
             TimeTravel.serverLevel.setDayTime(TimeTravel.dayTimeOrigin + target);
         }
         clones.setIdle(false);
@@ -165,14 +165,14 @@ public final class Timeline {
         clones.flushSounds();
 
         TimeTravel.timelineSceneManager.saveRecordingPlayers();
-        TimeTravel.config.save();
+        TimeTravel.timelineData.save();
         TimeTravel.broadcastSync();
         TimelineEventBus.fireAfterJump(from, target);
 
-        if (TimeTravel.showTimelineMessages){
+        if (TimeTravelConfig.CLIENT.showTimelineMessages.get()){
             String msg = initiatorName + " jumped " + (target > from ? "forward" : "back") + " to "
-                    + TimeFormat.format(target, TimeTravel.displayTimeInTicks) + " ("
-                    + TimeFormat.delta(target - from, TimeTravel.displayTimeInTicks) + ")";
+                    + TimeFormat.format(target, TimeTravelConfig.CLIENT.displayTimeInTicks.getAsBoolean()) + " ("
+                    + TimeFormat.delta(target - from, TimeTravelConfig.CLIENT.displayTimeInTicks.getAsBoolean()) + ")";
             TimeTravel.server.getPlayerList().broadcastSystemMessage(Component.literal(msg), false);
         }
         return null;
@@ -209,18 +209,18 @@ public final class Timeline {
         clones.flushSounds();
 
         TimeTravel.timelineTick++;
-        TimeTravel.config.timelineTick = TimeTravel.timelineTick;
+        TimeTravel.timelineData.timelineTick = TimeTravel.timelineTick;
         CloneTracks.pollAll();
         clones.replayEvents();
         TimeTravel.JOURNALS.tickAll();
 
         clones.tickActive();
         CloneTracks.applyHealthAll();
-        if (TimeTravel.trackVoice) VoicechatCompat.onTick();
+        if (TimeTravelConfig.SERVER.trackVoice.getAsBoolean()) VoicechatCompat.onTick();
         s.deathChain.tick();
 
         if (TimeTravel.timelineTick % 20 == 0) TimeTravel.broadcastSync();
-        if (TimeTravel.timelineTick % 1200 == 0) TimeTravel.config.save();
+        if (TimeTravel.timelineTick % 1200 == 0) TimeTravel.timelineData.save();
         if (TimeTravel.timelineTick % 1200 == 0) MobBinding.prune();
         if (TimeTravel.timelineTick % 6000 == 0) {
             TimeTravel.JOURNALS.saveIfDirtyAll();

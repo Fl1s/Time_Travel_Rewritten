@@ -5,8 +5,8 @@ import com.fl1s.rewritten.timetravel.compat.VoicechatCompat;
 import com.fl1s.rewritten.timetravel.data.*;
 import com.fl1s.rewritten.timetravel.mocap.ClonePlayback;
 import com.fl1s.rewritten.timetravel.mocap.MocapAdapter;
-import com.fl1s.rewritten.timetravel.net.CloneAppearPayload;
-import com.fl1s.rewritten.timetravel.net.CloneVanishPayload;
+import com.fl1s.rewritten.timetravel.net.payload.CloneAppearPayload;
+import com.fl1s.rewritten.timetravel.net.payload.CloneVanishPayload;
 import com.fl1s.rewritten.timetravel.net.TimelineNet;
 import com.fl1s.rewritten.timetravel.util.TTSounds;
 import com.fl1s.rewritten.timetravel.util.TimelineSceneManager;
@@ -126,9 +126,9 @@ public final class CloneManager {
                 }
                 if (visit.departDir != 0 && visit.endDim != null && visit.endTick > now) {
                     int lead;
-                    if (TimeTravel.oldSfx) {
+                    if (TimeTravelConfig.CLIENT.oldSfx.getAsBoolean()) {
                         lead = OG_VANISH_SOUND_LEAD_TICKS;
-                    } else if (TimeTravel.flowerManMode) {
+                    } else if (TimeTravelConfig.CLIENT.specialMode.get() == TimeTravelConfig.TimeTravelMode.FLOWER_MAN) {
                         lead = FLOWER_VANISH_SOUND_LEAD_TICKS;
                     } else {
                         lead = VANISH_SOUND_LEAD_TICKS;
@@ -171,7 +171,7 @@ public final class CloneManager {
     public void flushPending() {
         final long now = TimeTravel.timelineTick;
         while (!pending.isEmpty()
-                && pending.peek().startTick() <= now + TimeTravel.cloneLookaheadTicks) {
+                && pending.peek().startTick() <= now + TimeTravelConfig.SERVER.pastSelfLookaheadTicks.get()) {
             PendingPiece piece = pending.poll();
             start(piece, (int) Math.max(0, piece.startTick() - now));
         }
@@ -235,6 +235,7 @@ public final class CloneManager {
         g.shielded = false;
         if (!(g.fx.entity() instanceof ServerPlayer sp) || sp.isRemoved()) return;
         sp.setInvulnerable(g.wasInvulnerable);
+        sp.spawnInvulnerableTime = 0;
         sp.fallDistance = 0;
         if (g.visit != null) CloneTracks.snapHealth(g.visit, sp, now);
         sp.hurtTime = 0;
@@ -295,7 +296,7 @@ public final class CloneManager {
             fx.graceUntil = TimeTravel.timelineTick + 20;
         }
 
-        if (TimeTravel.trackVoice && TimeTravel.voiceChatLoaded) {
+        if (TimeTravelConfig.SERVER.trackVoice.getAsBoolean() && TimeTravel.voiceChatLoaded) {
             VoicechatCompat.onCloneStart(pd, piece.visitId(), piece.segment(), piece.visitStartTick(), cloneEntity);
         }
     }
@@ -313,7 +314,7 @@ public final class CloneManager {
     private static void announceVanish(Clone g, long now) {
         if (g.vanishSent || g.endTick < 0 || g.pendingSkip > 0) return;
         long remaining = g.endTick - now;
-        int lead = TimeTravel.flowerManMode ? FLOWER_VANISH_LEAD_TICKS : VANISH_LEAD_TICKS;
+        int lead = TimeTravelConfig.CLIENT.specialMode.get() == TimeTravelConfig.TimeTravelMode.FLOWER_MAN ? FLOWER_VANISH_LEAD_TICKS : VANISH_LEAD_TICKS;
         if (remaining > lead) return;
         g.vanishSent = true;
         if (remaining <= 0) return;
@@ -360,7 +361,7 @@ public final class CloneManager {
             ServerLevel level = TimeTravel.server.getLevel(Levels.key(s.dim()));
             if (level == null) return;
 
-            if (TimeTravel.oldSfx) {
+            if (TimeTravelConfig.CLIENT.oldSfx.getAsBoolean()) {
                 playOldSfx(level, s);
                 return;
             }
