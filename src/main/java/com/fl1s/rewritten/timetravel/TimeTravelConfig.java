@@ -71,6 +71,7 @@ public class TimeTravelConfig {
         public final BooleanValue trackChat;
         public final BooleanValue hurtPastSelves;
         public final IntValue pastSelfLookaheadTicks;
+        public final BooleanValue pastSelfAttacks;
 
         // voice
         public final BooleanValue trackVoice;
@@ -104,6 +105,8 @@ public class TimeTravelConfig {
                     .define("trackChat", true);
             hurtPastSelves = builder.comment("If true, past selves take damage. Otherwise they are invulnerable and in creative mode during playback.")
                     .define("hurtPastSelves", true);
+            pastSelfAttacks = builder.comment("Allow past selves to hit players and other selves.")
+                    .define("pastSelfAttacks", true);
             builder.pop();
 
             builder.push("pastSelf");

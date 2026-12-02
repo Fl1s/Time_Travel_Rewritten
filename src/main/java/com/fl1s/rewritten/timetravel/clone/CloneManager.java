@@ -235,6 +235,7 @@ public final class CloneManager {
         g.shielded = false;
         if (!(g.fx.entity() instanceof ServerPlayer sp) || sp.isRemoved()) return;
         sp.setInvulnerable(g.wasInvulnerable);
+        sp.spawnInvulnerableTime = 0;
         sp.fallDistance = 0;
         if (g.visit != null) CloneTracks.snapHealth(g.visit, sp, now);
         sp.hurtTime = 0;

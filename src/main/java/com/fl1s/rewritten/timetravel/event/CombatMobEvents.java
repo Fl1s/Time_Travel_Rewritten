@@ -68,7 +68,7 @@ public final class CombatMobEvents {
             return;
         }
 
-        if (isPuppetAttacker(source.getEntity()) || isPuppetAttacker(source.getDirectEntity())) {
+        if (!(self instanceof ServerPlayer) && (isPuppetAttacker(source.getEntity()) || isPuppetAttacker(source.getDirectEntity()))) {
             if (self.level() instanceof ServerLevel sl) {
                 self.hurtDuration = 10;
                 self.hurtTime = 10;
