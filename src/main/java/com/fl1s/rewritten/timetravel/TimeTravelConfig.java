@@ -40,7 +40,7 @@ public class TimeTravelConfig {
             builder.pop();
 
             builder.push("sounds");
-            oldSfx = builder.comment("Use the original vanilla-based time travel sounds.")
+            oldSfx = builder.comment("Use the original vanilla-based time travel sounds (v0.8.9 - v0.11.0).")
                     .define("oldSfx", false);
             builder.pop();
 
