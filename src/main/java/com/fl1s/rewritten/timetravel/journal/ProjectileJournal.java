@@ -7,14 +7,13 @@ import com.fl1s.rewritten.timetravel.data.Levels;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.data.ReplayState;
 import com.fl1s.rewritten.timetravel.entity.EntityJournal;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.projectile.AbstractArrow;
 import com.google.gson.reflect.TypeToken;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -22,10 +21,9 @@ import net.minecraft.world.entity.projectile.ThrownEnderpearl;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -35,8 +33,8 @@ public final class ProjectileJournal {
     }
 
     public static final int KIND_SPAWN = 0;
-    public static final int KIND_SAMPLE = 1;
     public static final int KIND_END = 2;
+    public static final int KIND_LAND = 3;
 
     public static final class Entry {
         public long tick;
@@ -55,31 +53,21 @@ public final class ProjectileJournal {
     }.getType(), e -> e.tick, e -> e.seq, e -> e.visit);
 
     private static final Set<UUID> tracked = new HashSet<>();
-    private static final Map<UUID, Entry> lastSamples = new HashMap<>();
-    private static final Map<UUID, Puppet> puppets = new HashMap<>();
-    private static Map<UUID, List<Entry>> trails;
+    private static final Map<UUID, String> airborne = new HashMap<>();
+    private static final Set<UUID> replayedIds = new HashSet<>();
     private static boolean silentDiscard = false;
 
     private static void removeLive(String dim, UUID uuid) {
         ServerLevel level = TimeTravel.server.getLevel(Levels.key(dim));
         if (level == null) return;
         Entity existing = level.getEntity(uuid);
-        if (existing == null || existing.isRemoved() || puppets.containsKey(uuid)) return;
+        if (existing == null || existing.isRemoved()) return;
         silentDiscard = true;
         try {
             existing.discard();
         } finally {
             silentDiscard = false;
         }
-        lastSamples.remove(uuid);
-    }
-
-    private static final class Puppet {
-        Entity entity;
-        UUID uuid;
-        String dim;
-        boolean landed;
-        Entry spawnEntry;
     }
 
     private static boolean skip(Entity e) {
@@ -91,24 +79,15 @@ public final class ProjectileJournal {
         return false;
     }
 
-    public static void onSpawn(ServerLevel level, Entity entity) {
-        if (!TimeTravel.isLooping || ReplayState.SUPPRESS) return;
-        if (!(entity instanceof Projectile)) return;
-        if (skip(entity)) return;
-        if (Clones.is(entity)) return;
-        if (tracked.contains(entity.getUUID())) return;
-
-        PlayerData pd = BlockJournal.nearestRecorder(level, entity.blockPosition());
-        if (pd == null || pd.getCurrentVisit() == null) return;
-
+    private static Entry createEntry(ServerLevel level, Entity entity, int kind, int visit) {
         CompoundTag tag = new CompoundTag();
-        if (!entity.save(tag)) return;
+        if (!entity.save(tag)) return null;
 
         Entry e = new Entry();
         e.tick = TimeTravel.timelineTick;
         e.seq = STORE.nextSeq();
-        e.visit = pd.getCurrentVisit().id;
-        e.kind = KIND_SPAWN;
+        e.visit = visit;
+        e.kind = kind;
         e.uuid = entity.getUUID();
         e.dim = level.dimension().location().toString();
         e.nbt = tag.toString();
@@ -121,15 +100,35 @@ public final class ProjectileJournal {
         e.vz = v.z;
         e.yRot = entity.getYRot();
         e.xRot = entity.getXRot();
+        return e;
+    }
+
+    public static void onSpawn(ServerLevel level, Entity entity) {
+        if (!TimeTravel.isLooping || ReplayState.SUPPRESS) return;
+        if (!(entity instanceof Projectile)) return;
+        if (entity.getTags().contains(EntityJournal.TAG)) return;
+        if (skip(entity)) return;
+        if (Clones.is(entity)) return;
+        if (tracked.contains(entity.getUUID())) return;
+
+        PlayerData pd = BlockJournal.nearestRecorder(level, entity.blockPosition());
+        if (pd == null || pd.getCurrentVisit() == null) return;
+
+        Entry e = createEntry(level, entity, KIND_SPAWN, pd.getCurrentVisit().id);
+        if (e == null) return;
+
         STORE.entries().add(e);
         tracked.add(e.uuid);
+        if (entity instanceof AbstractArrow) {
+            airborne.put(e.uuid, e.dim);
+        }
         STORE.markDirty();
     }
 
     public static void onRemoved(Entity entity) {
         if (!TimeTravel.isLooping || !(entity instanceof Projectile)) return;
         if (silentDiscard) return;
-        if (puppets.containsKey(entity.getUUID())) return;
+        if (entity.getTags().contains(EntityJournal.TAG)) return;
         if (skip(entity)) return;
         if (!tracked.contains(entity.getUUID())) return;
         if (!(entity.level() instanceof ServerLevel level)) return;
@@ -143,220 +142,114 @@ public final class ProjectileJournal {
         e.dim = level.dimension().location().toString();
         STORE.entries().add(e);
         tracked.remove(entity.getUUID());
-        lastSamples.remove(entity.getUUID());
+        airborne.remove(entity.getUUID());
         STORE.markDirty();
     }
 
-    private static void sample() {
-        if (TimeTravel.server == null || tracked.isEmpty()) return;
-        long now = TimeTravel.timelineTick;
-        for (ServerLevel level : TimeTravel.server.getAllLevels()) {
-            String dim = level.dimension().location().toString();
-            for (Entity e : level.getAllEntities()) {
-                if (!(e instanceof Projectile)) continue;
-                if (skip(e)) continue;
-                if (Clones.is(e)) continue;
-                if (puppets.containsKey(e.getUUID())) continue;
-                if (!tracked.contains(e.getUUID())) continue;
-
-                Entry last = lastSamples.get(e.getUUID());
-                if (last != null) {
-                    double dx = last.x - e.getX();
-                    double dy = last.y - e.getY();
-                    double dz = last.z - e.getZ();
-                    Vec3 v = e.getDeltaMovement();
-                    double dvx = last.vx - v.x;
-                    double dvy = last.vy - v.y;
-                    double dvz = last.vz - v.z;
-                    if (dx * dx + dy * dy + dz * dz < 0.0004
-                            && dvx * dvx + dvy * dvy + dvz * dvz < 0.0004) {
-                        continue;
-                    }
+    private static void checkLandings() {
+        if (airborne.isEmpty() || TimeTravel.server == null) return;
+        Iterator<Map.Entry<UUID, String>> it = airborne.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<UUID, String> item = it.next();
+            ServerLevel level = TimeTravel.server.getLevel(Levels.key(item.getValue()));
+            if (level == null) {
+                it.remove();
+                continue;
+            }
+            Entity entity = level.getEntity(item.getKey());
+            if (entity == null || entity.isRemoved()) {
+                it.remove();
+                continue;
+            }
+            if (entity instanceof AbstractArrow arrow && arrow.inGround) {
+                Entry land = createEntry(level, arrow, KIND_LAND, -1);
+                if (land != null) {
+                    STORE.entries().add(land);
+                    STORE.markDirty();
                 }
-
-                Entry s = new Entry();
-                s.tick = now;
-                s.seq = STORE.nextSeq();
-                s.visit = -1;
-                s.kind = KIND_SAMPLE;
-                s.uuid = e.getUUID();
-                s.dim = dim;
-                s.x = e.getX();
-                s.y = e.getY();
-                s.z = e.getZ();
-                Vec3 v = e.getDeltaMovement();
-                s.vx = v.x;
-                s.vy = v.y;
-                s.vz = v.z;
-                s.yRot = e.getYRot();
-                s.xRot = e.getXRot();
-                STORE.entries().add(s);
-                lastSamples.put(s.uuid, s);
-                STORE.markDirty();
+                it.remove();
             }
         }
-        ReplayState.observe(now);
     }
 
     public static void tick() {
         if (!TimeTravel.isLooping || TimeTravel.server == null) return;
-        sample();
+        checkLandings();
         STORE.tick(ProjectileJournal::handleDue);
-        applyPuppets();
     }
 
     public static boolean isPuppeted(Entity e) {
-        return e != null && puppets.containsKey(e.getUUID());
+        return false;
     }
 
     private static void handleDue(Entry e) {
-        if (e.kind == KIND_SPAWN) startPuppet(e);
-        else if (e.kind == KIND_END) endPuppet(e.uuid);
+        if (e.kind == KIND_SPAWN) spawnProjectile(e, TimeTravel.timelineTick, false);
     }
 
-    private static void startPuppet(Entry spawn) {
-        if (puppets.containsKey(spawn.uuid)) return;
+    private static void spawnProjectile(Entry entry, long now, boolean alreadyLanded) {
+        if (replayedIds.contains(entry.uuid)) return;
         try {
-            ServerLevel level = TimeTravel.server.getLevel(Levels.key(spawn.dim));
+            ServerLevel level = TimeTravel.server.getLevel(Levels.key(entry.dim));
             if (level == null) return;
-            removeLive(spawn.dim, spawn.uuid);
-            CompoundTag tag = TagParser.parseTag(spawn.nbt);
+            removeLive(entry.dim, entry.uuid);
+
+            CompoundTag tag = TagParser.parseTag(entry.nbt);
+            if (!alreadyLanded) {
+                tag.putBoolean("inGround", false);
+            }
             Entity created = EntityType.loadEntityRecursive(tag, level, entity -> entity);
             if (created == null) return;
-            created.setUUID(spawn.uuid);
-            created.moveTo(spawn.x, spawn.y, spawn.z, spawn.yRot, spawn.xRot);
-            created.setDeltaMovement(spawn.vx, spawn.vy, spawn.vz);
+
+            created.setUUID(entry.uuid);
+            created.moveTo(entry.x, entry.y, entry.z, entry.yRot, entry.xRot);
+            created.setDeltaMovement(entry.vx, entry.vy, entry.vz);
+            created.setNoGravity(false);
             created.addTag(EntityJournal.TAG);
 
-            boolean landed = false;
-            long nowTick = TimeTravel.timelineTick;
-            List<Entry> trail = getTrails().get(spawn.uuid);
-
-            if (created instanceof AbstractArrow) {
-                if (trail != null && !trail.isEmpty()) {
-                    Entry last = trail.get(trail.size() - 1);
-                    boolean stopped = last.vx * last.vx + last.vy * last.vy + last.vz * last.vz < 0.0001;
-                    if (last.tick <= nowTick - 3 || stopped) {
-                        freezeLanded(created, last);
-                        landed = true;
-                    } else {
-                        Entry best = null;
-                        for (Entry s : trail) {
-                            if (s.tick > nowTick) break;
-                            best = s;
-                        }
-                        if (best != null) {
-                            created.moveTo(best.x, best.y, best.z, best.yRot, best.xRot);
-                            created.setDeltaMovement(best.vx, best.vy, best.vz);
-                        }
-                    }
-                } else {
-                    landed = true;
-                }
-            }
-
             if (!level.addFreshEntity(created)) return;
-            Puppet p = new Puppet();
-            p.landed = landed;
-            p.entity = created;
-            p.uuid = spawn.uuid;
-            p.dim = spawn.dim;
-            p.spawnEntry = spawn;
-            puppets.put(spawn.uuid, p);
-        } catch (Exception ex) {
-            TimeTravel.TIMELINE_LOGGER.error("[TT-PROJ] start failed {}", spawn.uuid, ex);
-        }
-    }
+            replayedIds.add(entry.uuid);
 
-    private static void freezeLanded(Entity e, Entry last) {
-        if (last == null) return;
-        e.moveTo(last.x, last.y, last.z, last.yRot, last.xRot);
-        Vec3 motion = new Vec3(last.vx, last.vy, last.vz);
-        if (motion.lengthSqr() < 0.0004) {
-            double yaw = Math.toRadians(last.yRot);
-            double pitch = Math.toRadians(last.xRot);
-            motion = new Vec3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).scale(0.3);
-        }
-        e.setDeltaMovement(motion);
-        e.setNoGravity(true);
-        e.setOldPosAndRot();
-        if (e instanceof AbstractArrow arrow) {
-            arrow.setCritArrow(false);
-            arrow.inGround = true;
-            arrow.lastState = e.level().getBlockState(BlockPos.containing(e.position().add(motion.normalize().scale(0.1))));
-        }
-    }
-
-    private static void endPuppet(UUID uuid) {
-        Puppet p = puppets.remove(uuid);
-        if (p != null && p.entity != null && !p.entity.isRemoved()) p.entity.discard();
-    }
-
-    private static void applyPuppets() {
-        if (puppets.isEmpty()) return;
-        long now = TimeTravel.timelineTick;
-        Map<UUID, List<Entry>> trails = getTrails();
-        for (Puppet p : new ArrayList<>(puppets.values())) {
-            if (p.entity == null || p.entity.isRemoved()) {
-                puppets.remove(p.uuid);
-                continue;
-            }
-            if (p.landed) continue;
-
-            List<Entry> trail = trails.get(p.uuid);
-            if (trail == null || trail.isEmpty()) {
-                if (p.entity instanceof AbstractArrow && p.spawnEntry != null) {
-                    p.landed = true;
+            if (!alreadyLanded) {
+                long elapsed = Math.min(now - entry.tick, 200);
+                for (int i = 0; i < elapsed && !created.isRemoved(); i++) {
+                    if (created instanceof AbstractArrow arrow && arrow.inGround) break;
+                    created.tick();
                 }
-                continue;
             }
-
-            Entry best = null;
-            for (Entry s : trail) {
-                if (s.tick > now) break;
-                best = s;
-            }
-            if (best == null) continue;
-
-            if (p.entity instanceof AbstractArrow
-                    && best == trail.get(trail.size() - 1)
-                    && best.tick <= now - 2) {
-                freezeLanded(p.entity, best);
-                p.landed = true;
-                continue;
-            }
-
-            p.entity.moveTo(best.x, best.y, best.z, best.yRot, best.xRot);
-            p.entity.setDeltaMovement(best.vx, best.vy, best.vz);
+        } catch (Exception ex) {
+            TimeTravel.TIMELINE_LOGGER.error("[TT-PROJ] start failed {}", entry.uuid, ex);
         }
     }
 
-    private static Map<UUID, List<Entry>> getTrails() {
-        if (trails != null) return trails;
-        trails = new HashMap<>();
-        for (Entry e : STORE.entries()) {
-            if (e.kind == KIND_SAMPLE) {
-                trails.computeIfAbsent(e.uuid, k -> new ArrayList<>()).add(e);
+    private static void discardReplayed() {
+        if (TimeTravel.server == null || replayedIds.isEmpty()) return;
+        for (ServerLevel level : TimeTravel.server.getAllLevels()) {
+            for (UUID id : replayedIds) {
+                Entity existing = level.getEntity(id);
+                if (existing != null && !existing.isRemoved()) {
+                    silentDiscard = true;
+                    try {
+                        existing.discard();
+                    } finally {
+                        silentDiscard = false;
+                    }
+                }
             }
         }
-        for (List<Entry> l : trails.values()) {
-            l.sort(Comparator.comparingLong(en -> en.tick));
-        }
-        return trails;
+        replayedIds.clear();
     }
 
     public static void onJump(long from, long to) {
-        for (Puppet p : puppets.values()) {
-            if (p.entity != null && !p.entity.isRemoved()) p.entity.discard();
-        }
-        puppets.clear();
-        trails = null;
+        if (TimeTravel.server == null) return;
+        discardReplayed();
 
         long now = TimeTravel.timelineTick;
         Map<UUID, Entry> lastSpawn = new HashMap<>();
+        Map<UUID, Entry> lastLand = new HashMap<>();
         Map<UUID, Entry> lastEnd = new HashMap<>();
         for (Entry e : STORE.entries()) {
             if (e.kind == KIND_SPAWN) lastSpawn.merge(e.uuid, e, (a, b) -> a.tick >= b.tick ? a : b);
+            else if (e.kind == KIND_LAND) lastLand.merge(e.uuid, e, (a, b) -> a.tick >= b.tick ? a : b);
             else if (e.kind == KIND_END) lastEnd.merge(e.uuid, e, (a, b) -> a.tick >= b.tick ? a : b);
         }
         for (Map.Entry<UUID, Entry> en : lastSpawn.entrySet()) {
@@ -367,9 +260,14 @@ public final class ProjectileJournal {
             }
             Entry end = lastEnd.get(en.getKey());
             if (end != null && end.tick <= now) continue;
-            startPuppet(spawn);
+
+            Entry land = lastLand.get(en.getKey());
+            if (land != null && land.tick <= now) {
+                spawnProjectile(land, now, true);
+            } else {
+                spawnProjectile(spawn, now, false);
+            }
         }
-        applyPuppets();
         STORE.rebuildUpcoming();
     }
 
@@ -379,29 +277,29 @@ public final class ProjectileJournal {
 
     public static void eraseVisits(Set<Integer> visitIds) {
         STORE.eraseVisits(visitIds);
-        trails = null;
-        for (Puppet p : puppets.values()) {
-            if (p.entity != null && !p.entity.isRemoved()) p.entity.discard();
-        }
-        puppets.clear();
+        discardReplayed();
         rebuildTracked();
     }
 
     private static void rebuildTracked() {
         tracked.clear();
-        lastSamples.clear();
+        airborne.clear();
         for (Entry e : STORE.entries()) {
-            if (e.kind == KIND_SPAWN) tracked.add(e.uuid);
-        }
-        for (Entry e : STORE.entries()) {
-            if (e.kind == KIND_END) tracked.remove(e.uuid);
+            if (e.kind == KIND_SPAWN) {
+                tracked.add(e.uuid);
+                airborne.put(e.uuid, e.dim);
+            } else if (e.kind == KIND_LAND) {
+                airborne.remove(e.uuid);
+            } else if (e.kind == KIND_END) {
+                tracked.remove(e.uuid);
+                airborne.remove(e.uuid);
+            }
         }
     }
 
     public static void load() {
         STORE.load();
         rebuildTracked();
-        trails = null;
     }
 
     public static void save() {
@@ -413,13 +311,9 @@ public final class ProjectileJournal {
     }
 
     public static void clear() {
-        for (Puppet p : puppets.values()) {
-            if (p.entity != null && !p.entity.isRemoved()) p.entity.discard();
-        }
-        puppets.clear();
+        discardReplayed();
         tracked.clear();
-        lastSamples.clear();
-        trails = null;
+        airborne.clear();
         STORE.clear();
     }
 }

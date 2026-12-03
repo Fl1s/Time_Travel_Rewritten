@@ -1,25 +1,15 @@
 package com.fl1s.rewritten.timetravel.mixin;
 
 import com.fl1s.rewritten.timetravel.TimeTravel;
-import com.fl1s.rewritten.timetravel.clone.CloneTracks;
-import com.fl1s.rewritten.timetravel.data.Clones;
-import com.fl1s.rewritten.timetravel.entity.ClonePearlExt;
-import com.fl1s.rewritten.timetravel.entity.EntityJournal;
-import com.fl1s.rewritten.timetravel.entity.EntityStateJournal;
 import com.fl1s.rewritten.timetravel.journal.*;
-import com.fl1s.rewritten.timetravel.mob.MobJournal;
-import com.fl1s.rewritten.timetravel.vehicle.VehicleJournal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.FishingHook;
-import net.minecraft.world.entity.projectile.ThrownEnderpearl;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;

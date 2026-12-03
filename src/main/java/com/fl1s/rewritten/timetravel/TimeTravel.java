@@ -10,7 +10,7 @@ import com.fl1s.rewritten.timetravel.world.storage.TimelineData;
 import com.fl1s.rewritten.timetravel.journal.BlockJournal;
 import com.fl1s.rewritten.timetravel.journal.JournalRegistry;
 import com.fl1s.rewritten.timetravel.mob.MobBinding;
-import com.fl1s.rewritten.timetravel.mob.MobTrailJournal;
+import com.fl1s.rewritten.timetravel.journal.mob.MobTrailJournal;
 import com.fl1s.rewritten.timetravel.mocap.MocapAdapter;
 import com.fl1s.rewritten.timetravel.net.payload.TimelineHistoryPayload;
 import com.fl1s.rewritten.timetravel.net.TimelineNet;
