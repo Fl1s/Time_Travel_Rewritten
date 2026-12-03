@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.21.1-0.13.2 - 2026-12-3]
+
+### Changed
+
+- Projectiles now have full game physics (allowed to partially optimize their tracking)
+
+### Fixed
+
+- Mobs spawned by spawn eggs do not appear when jumping back in time
+- Bossbars now sync correctly with frequent time jumps
+- Flickering and endless appearance of projectiles if they were spawned by mobs
+
 ## [1.21.1-0.13.1 - 2026-12-2]
 
 ### Added

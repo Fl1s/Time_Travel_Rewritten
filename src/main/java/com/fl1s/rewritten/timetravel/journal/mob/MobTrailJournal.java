@@ -143,10 +143,7 @@ public final class MobTrailJournal {
 
     private static void syncBossBar(Mob mob) {
         if (mob instanceof WitherBoss wither) {
-            float max = wither.getMaxHealth();
-            if (max > 0.0F) {
-                wither.bossEvent.setProgress(Math.clamp(wither.getHealth() / max, 0.0F, 1.0F));
-            }
+            wither.bossEvent.setProgress(wither.getHealth() / wither.getMaxHealth());
         } else if (mob instanceof EnderDragon dragon && dragon.level() instanceof ServerLevel sl && sl.getDragonFight() != null) {
             sl.getDragonFight().updateDragon(dragon);
         }
@@ -472,6 +469,7 @@ public final class MobTrailJournal {
             }
         }
         if (mob.getHealth() > s.health) mob.setHealth(s.health);
+        syncBossBar(mob);
 
         mob.setPos(s.x, s.y, s.z);
         mob.setYRot(s.yRot);

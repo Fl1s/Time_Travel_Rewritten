@@ -25,7 +25,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -121,7 +120,7 @@ public final class CombatMobEvents {
     @SubscribeEvent
     public static void onDamagePost(LivingDamageEvent.Post event) {
         LivingEntity self = event.getEntity();
-        if (!(self instanceof EnderDragon dragon) || self.level().isClientSide()) return;
+        if (!MobTrailJournal.isBoss(self) || self.level().isClientSide()) return;
         if (!MobTrailJournal.isReplaying()) return;
 
         DamageSource source = event.getSource();
@@ -132,7 +131,7 @@ public final class CombatMobEvents {
 
         float lost = event.getNewDamage();
         if (lost > 0.0f) {
-            MobTrailJournal.rewriteHealth(dragon.getUUID(), TimeTravel.timelineTick, lost);
+            MobTrailJournal.rewriteHealth(self.getUUID(), TimeTravel.timelineTick, lost);
         }
     }
 
