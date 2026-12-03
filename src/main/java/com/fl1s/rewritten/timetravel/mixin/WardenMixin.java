@@ -1,7 +1,7 @@
 package com.fl1s.rewritten.timetravel.mixin;
 
 import com.fl1s.rewritten.timetravel.mob.MobBinding;
-import com.fl1s.rewritten.timetravel.mob.MobStateJournal;
+import com.fl1s.rewritten.timetravel.journal.mob.MobStateJournal;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;

@@ -5,6 +5,7 @@ import com.fl1s.rewritten.timetravel.data.Clones;
 import com.fl1s.rewritten.timetravel.data.Levels;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.data.ReplayState;
+import com.fl1s.rewritten.timetravel.journal.mob.MobEventJournal;
 import com.google.gson.reflect.TypeToken;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
@@ -23,7 +24,6 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -83,7 +83,7 @@ public final class ParticleJournal {
         if (ReplayState.SUPPRESS) return;
         if (replaying) return;
         if (!trustedSource) return;
-        if (com.fl1s.rewritten.timetravel.mob.MobEventJournal.isCreeperExploding()) return;
+        if (MobEventJournal.isCreeperExploding()) return;
         if (TimeTravel.timelineSceneManager == null) return;
         if (count < 0 || options == null) return;
         if (PuppetGuard.isTickingPuppetMob()) return;

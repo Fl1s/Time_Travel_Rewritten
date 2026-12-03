@@ -1,4 +1,4 @@
-package com.fl1s.rewritten.timetravel.mob;
+package com.fl1s.rewritten.timetravel.journal.mob;
 
 import com.fl1s.rewritten.timetravel.TimeTravel;
 import com.fl1s.rewritten.timetravel.data.PlayerData;

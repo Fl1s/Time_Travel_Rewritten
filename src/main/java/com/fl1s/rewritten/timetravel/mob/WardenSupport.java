@@ -1,5 +1,6 @@
 package com.fl1s.rewritten.timetravel.mob;
 
+import com.fl1s.rewritten.timetravel.journal.mob.MobTrailJournal;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -15,7 +16,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-final class WardenSupport {
+public final class WardenSupport {
     private WardenSupport() {
     }
 
@@ -23,11 +24,11 @@ final class WardenSupport {
         return mob instanceof Warden w ? w.getPose().ordinal() : -1;
     }
 
-    static int angerOf(Mob mob) {
+    public static int angerOf(Mob mob) {
         return mob instanceof Warden w ? w.getClientAngerLevel() : -1;
     }
 
-    static void applyState(Mob mob, MobTrailJournal.Sample s) {
+    public static void applyState(Mob mob, MobTrailJournal.Sample s) {
         if (!(mob instanceof Warden w)) return;
         Pose[] all = Pose.values();
         if (s.pose >= 0 && s.pose < all.length && w.getPose() != all[s.pose]) w.setPose(all[s.pose]);
@@ -36,14 +37,14 @@ final class WardenSupport {
         }
     }
 
-    static void applyFx(Mob mob) {
+    public static void applyFx(Mob mob) {
         if (!(mob instanceof Warden w) || !(w.level() instanceof ServerLevel sl)) return;
         if ((w.tickCount + w.getId()) % 120 == 0) {
             Warden.applyDarknessAround(sl, w.position(), w, 20);
         }
     }
 
-    static void settle(Warden w) {
+    public static void settle(Warden w) {
         Pose p = w.getPose();
         if (p != Pose.EMERGING && p != Pose.DIGGING && p != Pose.ROARING && p != Pose.SNIFFING) return;
         Brain<Warden> b = w.getBrain();
@@ -54,7 +55,7 @@ final class WardenSupport {
         w.setPose(Pose.STANDING);
     }
 
-    static void quantizeAnger(CompoundTag out) {
+    public static void quantizeAnger(CompoundTag out) {
         if (!out.contains("anger", Tag.TAG_COMPOUND)) return;
         CompoundTag anger = out.getCompound("anger");
         ListTag suspects = anger.getList("suspects", Tag.TAG_COMPOUND);

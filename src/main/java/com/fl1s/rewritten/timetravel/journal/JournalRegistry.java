@@ -4,7 +4,7 @@ import com.fl1s.rewritten.timetravel.TimeTravel;
 import com.fl1s.rewritten.timetravel.entity.EntityContainerJournal;
 import com.fl1s.rewritten.timetravel.entity.EntityJournal;
 import com.fl1s.rewritten.timetravel.entity.EntityStateJournal;
-import com.fl1s.rewritten.timetravel.mob.MobJournal;
+import com.fl1s.rewritten.timetravel.journal.mob.MobJournal;
 import com.fl1s.rewritten.timetravel.timeline.AdvancementTimeline;
 import com.fl1s.rewritten.timetravel.timeline.ChatTimeline;
 import com.fl1s.rewritten.timetravel.vehicle.VehicleJournal;

@@ -9,9 +9,9 @@ import com.fl1s.rewritten.timetravel.entity.EntityStateJournal;
 import com.fl1s.rewritten.timetravel.journal.ItemFlowJournal;
 import com.fl1s.rewritten.timetravel.journal.ProjectileJournal;
 import com.fl1s.rewritten.timetravel.journal.TrackedEntityJournal;
-import com.fl1s.rewritten.timetravel.mob.MobJournal;
-import com.fl1s.rewritten.timetravel.mob.MobSpawnJournal;
-import com.fl1s.rewritten.timetravel.mob.MobStateJournal;
+import com.fl1s.rewritten.timetravel.journal.mob.MobJournal;
+import com.fl1s.rewritten.timetravel.journal.mob.MobSpawnJournal;
+import com.fl1s.rewritten.timetravel.journal.mob.MobStateJournal;
 import com.fl1s.rewritten.timetravel.util.DoomedFeedback;
 import com.fl1s.rewritten.timetravel.vehicle.VehicleJournal;
 import net.minecraft.server.level.ServerLevel;
@@ -39,11 +39,12 @@ public final class EntityAndInteractionEvents {
 
     @SubscribeEvent
     public static void onProjectileImpact(ProjectileImpactEvent event) {
-        if (event.getRayTraceResult() instanceof EntityHitResult hit
-                && event.getProjectile() instanceof ClonePearlExt pearl
-                && pearl.tt$isClone()
-                && Clones.is(hit.getEntity())) {
-            event.setCanceled(true);
+        if (event.getRayTraceResult() instanceof EntityHitResult hit && Clones.is(hit.getEntity())) {
+            if (event.getProjectile() instanceof ClonePearlExt pearl && pearl.tt$isClone()) {
+                event.setCanceled(true);
+            } else if (event.getProjectile().getTags().contains(EntityJournal.TAG)) {
+                event.setCanceled(true);
+            }
         }
     }
 
@@ -54,7 +55,6 @@ public final class EntityAndInteractionEvents {
             EntityStateJournal.onChanged(stand);
         }
     }
-
 
     @SubscribeEvent
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
@@ -102,7 +102,7 @@ public final class EntityAndInteractionEvents {
         }
     }
 
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() || !(event.getLevel() instanceof ServerLevel self)) return;
         Entity entity = event.getEntity();
@@ -130,13 +130,12 @@ public final class EntityAndInteractionEvents {
             try { CloneTracks.onHookSpawned(hook); }
             catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("Journal 'fishing' failed on entity spawn", t); }
         }
-        try { EntityJournal.onSpawn(self, entity); } catch (Throwable ignored) {}
-        try { ProjectileJournal.onSpawn(self, entity); } catch (Throwable ignored) {}
-        try { TrackedEntityJournal.onSpawn(self, entity); } catch (Throwable ignored) {}
-        try { MobJournal.onEntitySpawn(self, entity); } catch (Throwable ignored) {}
-        try { ItemFlowJournal.onEntitySpawn(self, entity); } catch (Throwable ignored) {}
-        try { VehicleJournal.onEntitySpawn(self, entity); } catch (Throwable ignored) {}
-        try { EntityStateJournal.onSpawn(self, entity); } catch (Throwable ignored) {}
+        try { EntityJournal.onSpawn(self, entity); } catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("EntityJournal.onSpawn failed", t); }
+        try { ProjectileJournal.onSpawn(self, entity); } catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("ProjectileJournal.onSpawn failed", t); }
+        try { TrackedEntityJournal.onSpawn(self, entity); } catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("TrackedEntityJournal.onSpawn failed", t); }
+        try { MobJournal.onEntitySpawn(self, entity); } catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("MobJournal.onEntitySpawn failed", t); }
+        try { ItemFlowJournal.onEntitySpawn(self, entity); } catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("ItemFlowJournal.onEntitySpawn failed", t); }
+        try { VehicleJournal.onEntitySpawn(self, entity); } catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("VehicleJournal.onEntitySpawn failed", t); }
+        try { EntityStateJournal.onSpawn(self, entity); } catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("EntityStateJournal.onSpawn failed", t); }
     }
-
 }

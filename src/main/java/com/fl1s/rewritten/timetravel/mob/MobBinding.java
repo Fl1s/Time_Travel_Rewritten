@@ -2,6 +2,9 @@ package com.fl1s.rewritten.timetravel.mob;
 
 import com.fl1s.rewritten.timetravel.TimeTravel;
 import com.fl1s.rewritten.timetravel.data.Clones;
+import com.fl1s.rewritten.timetravel.journal.mob.MobJournal;
+import com.fl1s.rewritten.timetravel.journal.mob.MobSpawnJournal;
+import com.fl1s.rewritten.timetravel.journal.mob.MobTrailJournal;
 import com.fl1s.rewritten.timetravel.util.JsonStore;
 import com.google.gson.reflect.TypeToken;
 import net.minecraft.server.level.ServerLevel;

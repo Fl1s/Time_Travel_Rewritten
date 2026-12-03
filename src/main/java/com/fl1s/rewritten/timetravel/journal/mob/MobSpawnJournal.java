@@ -1,4 +1,4 @@
-package com.fl1s.rewritten.timetravel.mob;
+package com.fl1s.rewritten.timetravel.journal.mob;
 
 import com.fl1s.rewritten.timetravel.compat.ironsspells.IrSpellsCompat;
 import com.fl1s.rewritten.timetravel.data.Clones;
@@ -48,6 +48,9 @@ public final class MobSpawnJournal {
             Comparator.comparingLong((Entry e) -> e.tick).thenComparingLong(e -> e.seq));
 
     private static boolean removingForReplay = false;
+    private static boolean revivingNow = false;
+    private static boolean isJumping = false;
+
 
     static void registerInitial(ServerLevel level, Mob mob, CompoundTag tag, long tick) {
         sanitize(tag);
@@ -92,14 +95,18 @@ public final class MobSpawnJournal {
     }
 
     public static void onSpawn(ServerLevel level, Entity entity) {
-        if (!TimeTravel.isLooping) return;
+        if (!TimeTravel.isLooping || revivingNow) return;
         if (!(entity instanceof Mob mob)) return;
         if (Clones.is(mob)) return;
         if (Clones.isVisualOnly(mob)) return;
         if (canon.containsKey(mob.getUUID())) return;
 
+        net.minecraft.resources.ResourceLocation typeId = EntityType.getKey(mob.getType());
+        if (typeId == null || !mob.getType().canSerialize()) return;
+
         CompoundTag tag = new CompoundTag();
-        if (!mob.save(tag)) return;
+        tag.putString("id", typeId.toString());
+        mob.saveWithoutId(tag);
         sanitize(tag);
         IrSpellsCompat.onRecord(mob, tag);
 
@@ -119,11 +126,32 @@ public final class MobSpawnJournal {
         STORE.entries().add(e);
         canon.put(e.uuid, e);
         STORE.markDirty();
+
+        TimeTravel.queueTask(() -> {
+            if (mob.isRemoved()) return;
+            CompoundTag finalTag = new CompoundTag();
+            finalTag.putString("id", typeId.toString());
+            mob.saveWithoutId(finalTag);
+            sanitize(finalTag);
+            IrSpellsCompat.onRecord(mob, finalTag);
+            e.nbt = finalTag.toString();
+            e.x = mob.getX();
+            e.y = mob.getY();
+            e.z = mob.getZ();
+            if (e.visit < 0 && mob.level() instanceof ServerLevel sl) {
+                PlayerData rec = BlockJournal.nearestRecorder(sl, mob.blockPosition());
+                if (rec != null && rec.getCurrentVisit() != null) {
+                    e.visit = rec.getCurrentVisit().id;
+                }
+            }
+            STORE.markDirty();
+        });
     }
 
     public static void onRemoved(Entity entity, Entity.RemovalReason reason) {
         if (!TimeTravel.isLooping || ReplayState.SUPPRESS) return;
-        if (removingForReplay) return;
+        if (removingForReplay || isJumping) return;
+        if (ReplayState.isReplaying() && reason == Entity.RemovalReason.DISCARDED) return;
         if (!(entity instanceof Mob mob)) return;
         if (reason == null) return;
         if (reason == Entity.RemovalReason.UNLOADED_TO_CHUNK) return;
@@ -206,7 +234,8 @@ public final class MobSpawnJournal {
             ServerLevel level = TimeTravel.server.getLevel(Levels.key(e.dim));
             if (level == null) continue;
             if (isGoneAt(e, now)) continue;
-            if (findLoaded(level, e.uuid) != null) continue;
+            Entity existing = findLoaded(level, e.uuid);
+            if (existing != null && !existing.isRemoved()) continue;
             revive(level, e);
         }
     }
@@ -218,7 +247,9 @@ public final class MobSpawnJournal {
         registerInitial(level, mob, tag, -1L);
     }
 
-    public static void onJump(long from, long to) {
+    public static void onJump() {
+        isJumping = true;
+        try {
         long now = TimeTravel.timelineTick;
         for (Entry e : STORE.entries()) {
             ServerLevel level = TimeTravel.server.getLevel(Levels.key(e.dim));
@@ -240,8 +271,11 @@ public final class MobSpawnJournal {
             if (current == null || current.isRemoved()) {
                 revive(level, e);
             }
+            }
+            rebuildUpcoming();
+        } finally {
+            isJumping = false;
         }
-        rebuildUpcoming();
     }
 
     private static Entity findLoaded(ServerLevel level, UUID uuid) {
@@ -249,6 +283,8 @@ public final class MobSpawnJournal {
     }
 
     private static void revive(ServerLevel level, Entry e) {
+        revivingNow = true;
+        MobJournal.enterApplying();
         try {
             Entity stale = findLoaded(level, e.uuid);
             if (stale != null && !stale.isRemoved()) discardForReplay(stale);
@@ -260,6 +296,7 @@ public final class MobSpawnJournal {
             revived.setUUID(e.uuid);
             Vec3 at = MobTrailJournal.positionAt(e.uuid, TimeTravel.timelineTick);
             if (at == null) at = new Vec3(e.x, e.y, e.z);
+            level.getChunk(((int) Math.floor(at.x)) >> 4, ((int) Math.floor(at.z)) >> 4);
             revived.moveTo(at.x, at.y, at.z, revived.getYRot(), revived.getXRot());
             IrSpellsCompat.onRiseAnimation(revived);
             MobTrailJournal.markSpawned(revived);
@@ -267,6 +304,9 @@ public final class MobSpawnJournal {
             IrSpellsCompat.onPuppetSpawned(revived, tag, level);
         } catch (Exception ex) {
             TimeTravel.TIMELINE_LOGGER.error("Failed to revive mob {}", e.uuid, ex);
+        } finally {
+            MobJournal.exitApplying();
+            revivingNow = false;
         }
     }
 

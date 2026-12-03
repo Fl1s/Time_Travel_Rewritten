@@ -1,4 +1,4 @@
-package com.fl1s.rewritten.timetravel.mob;
+package com.fl1s.rewritten.timetravel.journal.mob;
 
 import com.fl1s.rewritten.timetravel.entity.EntityJournal;
 import com.fl1s.rewritten.timetravel.TimeTravel;
@@ -125,7 +125,7 @@ public final class MobJournal {
     }
 
     public static void onJump(long from, long to) {
-        MobSpawnJournal.onJump(from, to);
+        MobSpawnJournal.onJump();
         MobTrailJournal.onJump(from, to);
         MobEventJournal.onJump(from, to);
         MobStateJournal.onJump(from, to);
@@ -141,7 +141,7 @@ public final class MobJournal {
         WardenEventJournal.eraseVisits(visitIds);
         WardenWarningJournal.eraseVisits(visitIds);
         if (TimeTravel.server != null && TimeTravel.isLooping) {
-            MobSpawnJournal.onJump(TimeTravel.timelineTick, TimeTravel.timelineTick);
+            MobSpawnJournal.onJump();
             MobStateJournal.onJump(TimeTravel.timelineTick, TimeTravel.timelineTick);
         }
     }

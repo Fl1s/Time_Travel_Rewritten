@@ -1,4 +1,4 @@
-package com.fl1s.rewritten.timetravel.mob;
+package com.fl1s.rewritten.timetravel.journal.mob;
 
 import com.fl1s.rewritten.timetravel.TimeTravelConfig;
 import com.fl1s.rewritten.timetravel.journal.BlockJournal;
@@ -7,6 +7,7 @@ import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.data.ReplayState;
 import com.fl1s.rewritten.timetravel.TimeTravel;
 import com.fl1s.rewritten.timetravel.data.Clones;
+import com.fl1s.rewritten.timetravel.mob.WardenSupport;
 import com.fl1s.rewritten.timetravel.util.JsonStore;
 import com.google.gson.reflect.TypeToken;
 import net.minecraft.core.registries.Registries;
@@ -140,6 +141,14 @@ public final class MobTrailJournal {
         return mob instanceof EnderDragon dragon ? dragon.getPhaseManager().getCurrentPhase().getPhase().getId() : -1;
     }
 
+    private static void syncBossBar(Mob mob) {
+        if (mob instanceof WitherBoss wither) {
+            wither.bossEvent.setProgress(wither.getHealth() / wither.getMaxHealth());
+        } else if (mob instanceof EnderDragon dragon && dragon.level() instanceof ServerLevel sl && sl.getDragonFight() != null) {
+            sl.getDragonFight().updateDragon(dragon);
+        }
+    }
+
     private static void applyBossState(Mob mob, Sample s) {
         if (mob instanceof WitherBoss wither && wither.getInvulnerableTicks() != s.invul) {
             wither.setInvulnerableTicks(s.invul);
@@ -147,6 +156,7 @@ public final class MobTrailJournal {
         if (mob instanceof EnderDragon dragon && s.phase >= 0 && phaseOf(dragon) != s.phase) {
             dragon.getPhaseManager().setPhase(EnderDragonPhase.getById(s.phase));
         }
+        syncBossBar(mob);
     }
 
     private static void discoverBosses() {
@@ -459,6 +469,7 @@ public final class MobTrailJournal {
             }
         }
         if (mob.getHealth() > s.health) mob.setHealth(s.health);
+        syncBossBar(mob);
 
         mob.setPos(s.x, s.y, s.z);
         mob.setYRot(s.yRot);
