@@ -16,7 +16,9 @@ public class TimeTravelConfig {
         public final BooleanValue showTimelineInfo;
         public final BooleanValue displayTimeInTicks;
         public final DoubleValue hudScale;
-        public final BooleanValue hudAtBottom;
+        public final EnumValue<HudAnchor> hudAnchor;
+        public final IntValue hudOffsetX;
+        public final IntValue hudOffsetY;
         public final BooleanValue compactHud;
         public final BooleanValue isDarkHud;
         public final BooleanValue oldSfx;
@@ -31,8 +33,12 @@ public class TimeTravelConfig {
                     .define("displayTimeInTicks", false);
             hudScale = builder.comment("Scale of the timeline hud overlay.")
                     .defineInRange("hudScale", 1.0D, 0.5D, 2.0D);
-            hudAtBottom = builder.comment("Places the timeline hud at the bottom of the screen.")
-                    .define("hudAtBottom", false);
+            hudAnchor = builder.comment("Base screen anchor for the timeline HUD.")
+                    .defineEnum("hudAnchor", HudAnchor.TOP_RIGHT);
+            hudOffsetX = builder.comment("Horizontal offset.")
+                    .defineInRange("hudOffsetX", 0, -2000, 2000);
+            hudOffsetY = builder.comment("Vertical offset.")
+                    .defineInRange("hudOffsetY", 0, -2000, 2000);
             compactHud = builder.comment("Shows the current time only.")
                     .define("compactHud", false);
             isDarkHud = builder.comment("Uses dark theme for the timeline overlay.")
@@ -127,6 +133,15 @@ public class TimeTravelConfig {
                     .defineInRange("voiceAudioDistance", 48.0D, 1.0D, 512.0D);
             builder.pop();
         }
+    }
+
+    public enum HudAnchor {
+        TOP_RIGHT,
+        TOP_LEFT,
+        BOTTOM_RIGHT,
+        BOTTOM_LEFT,
+        TOP_CENTER,
+        BOTTOM_CENTER
     }
 
     static final ModConfigSpec clientSpec;

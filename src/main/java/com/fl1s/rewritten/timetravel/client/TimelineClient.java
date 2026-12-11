@@ -17,6 +17,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -62,7 +63,6 @@ public final class TimelineClient {
     private static final int PANEL_W = 160;
     private static final int PANEL_H_NORMAL = 35;
     private static final int PANEL_H_PREVIEW = 45;
-    private static final int BOTTOM_OFFSET = 55;
     private static final int SCREEN_MARGIN = 4;
     private static final int TOP_MARGIN = 20;
 
@@ -290,8 +290,8 @@ public final class TimelineClient {
         int gh = graphics.guiHeight();
 
         float s = TimeTravelConfig.CLIENT.hudScale.get().floatValue();
-        int px = gw - (int) (panelW * s) - SCREEN_MARGIN;
-        int py = TimeTravelConfig.CLIENT.hudAtBottom.get() ? gh - (int) (BOTTOM_OFFSET / s) - panelH : TOP_MARGIN;
+        int px = Mth.clamp(gw - (int) (panelW * s) - SCREEN_MARGIN + TimeTravelConfig.CLIENT.hudOffsetX.get(), 0, Math.max(0, gw - (int) (panelW * s)));
+        int py = Mth.clamp(TOP_MARGIN + TimeTravelConfig.CLIENT.hudOffsetY.get(), 0, Math.max(0, gh - (int) (panelH * s)));
 
         boolean scaled = Math.abs(s - 1.0f) > 1e-4f;
         if (scaled) {
@@ -337,8 +337,8 @@ public final class TimelineClient {
         int boxH = mc.font.lineHeight + 8;
 
         float s = TimeTravelConfig.CLIENT.hudScale.get().floatValue();
-        int px = gw - (int) (boxW * s) - SCREEN_MARGIN;
-        int py = TimeTravelConfig.CLIENT.hudAtBottom.get() ? gh - (int) (BOTTOM_OFFSET / s) - (int) (boxH * s) : TOP_MARGIN;
+        int px = Mth.clamp(gw - (int) (boxW * s) - SCREEN_MARGIN + TimeTravelConfig.CLIENT.hudOffsetX.get(), 0, Math.max(0, gw - (int) (boxW * s)));
+        int py = Mth.clamp(TOP_MARGIN + TimeTravelConfig.CLIENT.hudOffsetY.get(), 0, Math.max(0, gh - (int) (boxH * s)));
 
         graphics.pose().pushPose();
         graphics.pose().translate(px, py, 0);
