@@ -2,12 +2,8 @@ package com.fl1s.rewritten.timetravel.world.storage;
 
 import com.fl1s.rewritten.timetravel.TimeTravel;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
+import com.fl1s.rewritten.timetravel.util.JsonStore;
 
-import java.io.IOException;
-import java.io.Reader;
-import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -27,7 +23,6 @@ public final class TimelineData {
     public Map<String, Long> marks = new LinkedHashMap<>();
     public Map<String, PlayerData> recordingPlayers = new HashMap<>();
 
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static Path dataPath;
 
     private TimelineData() {
@@ -38,11 +33,7 @@ public final class TimelineData {
         TimelineData data = null;
 
         if (Files.exists(dataPath)) {
-            try (Reader reader = Files.newBufferedReader(dataPath)) {
-                data = GSON.fromJson(reader, TimelineData.class);
-            } catch (Exception e) {
-                TimeTravel.TIMELINE_LOGGER.error("Failed to load timeline data file", e);
-            }
+            data = JsonStore.load(dataPath, TimelineData.class);
         }
 
         if (data == null) {
@@ -68,10 +59,6 @@ public final class TimelineData {
             TimeTravel.TIMELINE_LOGGER.error("Cannot save timeline data: dataPath is null (load() not called yet)");
             return;
         }
-        try (Writer writer = Files.newBufferedWriter(dataPath)) {
-            GSON.toJson(this, writer);
-        } catch (IOException e) {
-            TimeTravel.TIMELINE_LOGGER.error("Failed to save timeline data file", e);
-        }
+        JsonStore.save(dataPath, this, TimelineData.class);
     }
 }
