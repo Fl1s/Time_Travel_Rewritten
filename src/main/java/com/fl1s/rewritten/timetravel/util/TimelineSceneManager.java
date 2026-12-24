@@ -97,12 +97,13 @@ public class TimelineSceneManager {
 
     // Method to perform an action for each recording player
     public void forEachRecordingPlayer(Consumer<PlayerData> action) {
+        if (recordingPlayers == null) return;
         recordingPlayers.values().forEach(action);
     }
 
     // Method to set recording players with a new map
     public void setRecordingPlayers(Map<String, PlayerData> recordingPlayers) {
-        this.recordingPlayers = recordingPlayers;
+        this.recordingPlayers = recordingPlayers == null ? new HashMap<>() : recordingPlayers;
     }
 
     public void saveRecordingPlayers() {

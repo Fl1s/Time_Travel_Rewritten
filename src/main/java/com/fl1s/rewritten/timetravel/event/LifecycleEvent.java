@@ -55,7 +55,7 @@ public class LifecycleEvent {
 
         TimeTravel.timelineData = TimelineData.load(TimeTravel.worldFolder);
         TimeTravel.timelineSceneManager = new TimelineSceneManager(TimeTravel.timelineData);
-        TimeTravel.timelineSceneManager.setRecordingPlayers(TimeTravel.timelineData.recordingPlayers);
+        TimeTravel.timelineSceneManager.setRecordingPlayers(TimelineData.loadAllPlayers(TimeTravel.worldFolder));
 
         TimeTravel.isLooping = TimeTravel.timelineData.isLooping;
         TimeTravel.timelineTick = TimeTravel.timelineData.timelineTick;
