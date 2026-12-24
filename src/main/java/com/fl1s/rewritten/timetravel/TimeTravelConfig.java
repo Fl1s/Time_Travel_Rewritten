@@ -117,7 +117,7 @@ public class TimeTravelConfig {
 
             builder.push("pastSelf");
             pastSelfLookaheadTicks = builder.comment("How many ticks ahead of time the playback of a past self is started.")
-                    .defineInRange("cloneLookaheadTicks", 0, 0, 200);
+                    .defineInRange("pastSelfLookaheadTicks", 0, 0, 200);
             builder.pop();
 
             builder.push("voice");
