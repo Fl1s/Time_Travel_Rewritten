@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.21.1-0.13.3 - 2026-12-24]
+
+### Changed
+
+- Retextured HUD
+- Removed compact HUD (because default one is already pretty compact)
+- Removed Dark Theme
+- Small UI polishes
+
+### Fixed
+
+- The hud no longer overlaps active effect icons
+- pastSelfLookaheadTicks config value now updates correctly
+- HUD position anchors
+
 ## [1.21.1-0.13.2 - 2026-12-3]
 
 ### Changed

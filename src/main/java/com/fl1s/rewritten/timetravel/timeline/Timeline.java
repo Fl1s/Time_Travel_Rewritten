@@ -21,6 +21,7 @@ import com.fl1s.rewritten.timetravel.util.TimeFormat;
 import com.fl1s.rewritten.timetravel.vehicle.VehicleSpawnJournal;
 import com.fl1s.rewritten.timetravel.vehicle.VehicleTrailJournal;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameRules;
 
 /**
@@ -129,9 +130,14 @@ public final class Timeline {
         PlayerData initiatorPd = TimeTravel.timelineSceneManager.getRecordingPlayer(initiatorName);
         long nowServerTick = TimeTravel.server.getTickCount();
         if (initiatorPd != null) {
-            if (TimeTravelConfig.SERVER.jumpCooldownTicks.get() > 0 && initiatorPd.getLastJumpServerTick() >= 0
-                    && nowServerTick - initiatorPd.getLastJumpServerTick() < TimeTravelConfig.SERVER.jumpCooldownTicks.get()) {
-                return "Time jump cooldown - wait a moment";
+            int cooldown = TimeTravelConfig.SERVER.jumpCooldownTicks.get();
+            if (cooldown > 0 && initiatorPd.getLastJumpServerTick() >= 0
+                    && nowServerTick - initiatorPd.getLastJumpServerTick() < cooldown) {
+                ServerPlayer player = TimeTravel.server.getPlayerList().getPlayerByName(initiatorName);
+                if (player != null) {
+                    player.displayClientMessage(Component.translatable("hud.timetravel_rewritten.jump_cooldown"), true);
+                }
+                return "Jump is on cooldown";
             }
             initiatorPd.setLastJumpServerTick(nowServerTick);
         }
