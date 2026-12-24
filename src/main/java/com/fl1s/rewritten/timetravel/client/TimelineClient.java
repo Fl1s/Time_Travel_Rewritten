@@ -51,7 +51,7 @@ public final class TimelineClient {
     private static final int TEX_W = 160;
     private static final int TEX_H = 87;
     private static final int TEX_NORMAL_V = 0;
-    private static final int TEX_PREVIEW_V = 35;
+    private static final int TEX_PREVIEW_V = 34;
 
     private static final int TEX_ARROW_SIZE = 7;
     private static final int TEX_ARROW_UP_U = 0;
@@ -60,19 +60,17 @@ public final class TimelineClient {
     private static final int TEX_ARROW_DOWN_V = 80;
 
     private static final int PANEL_W = 160;
-    private static final int PANEL_H_NORMAL = 35;
-    private static final int PANEL_H_PREVIEW = 45;
+    private static final int PANEL_H_NORMAL = 34;
+    private static final int PANEL_H_PREVIEW = 46;
     private static final int SCREEN_MARGIN = 4;
-    private static final int TOP_MARGIN = 20;
+    private static final int TOP_MARGIN = 10;
 
     private static final int WINDOW_LEFT = 2;
     private static final int WINDOW_RIGHT = 158;
     private static final int WINDOW_TOP = 2;
-    private static final int WINDOW_BOTTOM_NORMAL = 33;
+    private static final int WINDOW_BOTTOM_NORMAL = 31;
     private static final int WINDOW_BOTTOM_PREVIEW = 43;
     private static final int WINDOW_FILL = 0x80000000;
-
-    private static final int COMPACT_BG = 0x90000000;
 
     private static final int COLOR_TEXT = 0xFFE0E0E0;
     private static final int COLOR_BAR_BG = 0xFF3A3A3A;
@@ -260,17 +258,7 @@ public final class TimelineClient {
         boolean showTicks = TimeTravelConfig.CLIENT.displayTimeInTicks.getAsBoolean();
         boolean previewing = previewTick != NO_PREVIEW;
 
-        if (TimeTravelConfig.CLIENT.compactHud.get()) {
-            Component line = previewing ? buildPreviewCompactLine(showTicks) : buildLine1(displayTick, showTicks);
-            renderCompact(graphics, mc, line, previewing);
-            return;
-        }
-
         renderExpandedHud(graphics, mc, previewing, showTicks);
-    }
-
-    private static Component buildPreviewCompactLine(boolean showTicks) {
-        return Component.translatable("hud.timetravel_rewritten.target", TimeFormat.format(previewTick, showTicks), TimeFormat.delta(previewTick - displayTick, showTicks));
     }
 
     private static Component buildPreviewTargetLine(boolean showTicks) {
@@ -289,8 +277,43 @@ public final class TimelineClient {
         int gh = graphics.guiHeight();
 
         float s = TimeTravelConfig.CLIENT.hudScale.get().floatValue();
-        int px = Mth.clamp(gw - (int) (panelW * s) - SCREEN_MARGIN + TimeTravelConfig.CLIENT.hudOffsetX.get(), 0, Math.max(0, gw - (int) (panelW * s)));
-        int py = Mth.clamp(TOP_MARGIN + TimeTravelConfig.CLIENT.hudOffsetY.get(), 0, Math.max(0, gh - (int) (panelH * s)));
+        int scaledW = (int) (panelW * s);
+        int scaledH = (int) (panelH * s);
+
+        TimeTravelConfig.HudAnchor anchor = TimeTravelConfig.CLIENT.hudAnchor.get();
+
+        int rightMargin = SCREEN_MARGIN;
+        if (anchor == TimeTravelConfig.HudAnchor.TOP_RIGHT && mc.player != null) {
+            int beneficial = 0;
+            int harmful = 0;
+            for (var inst : mc.player.getActiveEffects()) {
+                if (inst.showIcon()) {
+                    if (inst.getEffect().value().isBeneficial()) beneficial++;
+                    else harmful++;
+                }
+            }
+            int maxRow = Math.max(beneficial, harmful);
+            if (maxRow > 0) {
+                rightMargin = maxRow * 25 + SCREEN_MARGIN;
+            }
+        }
+
+        int baseX = switch (anchor) {
+            case TOP_LEFT, BOTTOM_LEFT -> SCREEN_MARGIN;
+            case TOP_CENTER, BOTTOM_CENTER -> (gw - scaledW) / 2;
+            case TOP_RIGHT -> gw - scaledW - rightMargin;
+            case BOTTOM_RIGHT -> gw - scaledW - SCREEN_MARGIN;
+        };
+
+        int bottomCenterMargin = (mc.gameMode != null && mc.gameMode.canHurtPlayer()) ? 60 : 30;
+        int baseY = switch (anchor) {
+            case TOP_LEFT, TOP_RIGHT, TOP_CENTER -> TOP_MARGIN;
+            case BOTTOM_LEFT, BOTTOM_RIGHT -> gh - scaledH - SCREEN_MARGIN;
+            case BOTTOM_CENTER -> gh - scaledH - bottomCenterMargin;
+        };
+
+        int px = Mth.clamp(baseX + TimeTravelConfig.CLIENT.hudOffsetX.get(), 0, Math.max(0, gw - scaledW));
+        int py = Mth.clamp(baseY + TimeTravelConfig.CLIENT.hudOffsetY.get(), 0, Math.max(0, gh - scaledH));
 
         boolean scaled = Math.abs(s - 1.0f) > 1e-4f;
         if (scaled) {
@@ -326,35 +349,15 @@ public final class TimelineClient {
         renderTimelineBar(graphics, HUD_TEXTURE, cx, barY, panelW - 12, displayTick, viewCenterVisual, previewPos, returnTick, previewing);
     }
 
-    private static void renderCompact(GuiGraphics graphics, Minecraft mc, Component line, boolean previewing) {
-        int gw = graphics.guiWidth();
-        int gh = graphics.guiHeight();
-
-        int lineW = mc.font.width(line);
-        int boxW = lineW + 12;
-        int boxH = mc.font.lineHeight + 8;
-
-        float s = TimeTravelConfig.CLIENT.hudScale.get().floatValue();
-        int px = Mth.clamp(gw - (int) (boxW * s) - SCREEN_MARGIN + TimeTravelConfig.CLIENT.hudOffsetX.get(), 0, Math.max(0, gw - (int) (boxW * s)));
-        int py = Mth.clamp(TOP_MARGIN + TimeTravelConfig.CLIENT.hudOffsetY.get(), 0, Math.max(0, gh - (int) (boxH * s)));
+    private static void drawCenteredNoShadow(GuiGraphics graphics, Font font, Component text, int cx, int y, int color) {
+        float textScale = 0.85f;
+        int w = font.width(text);
 
         graphics.pose().pushPose();
-        graphics.pose().translate(px, py, 0);
-        graphics.pose().scale(s, s, 1f);
-
-        graphics.fill(0, 0, boxW, boxH, COMPACT_BG);
-        graphics.fill(0, 0, boxW, 1, 0x30FFFFFF);
-
-        int color = previewing ? (previewTick < displayTick ? COLOR_PAST : COLOR_FUTURE) : 0xFFFFFFFF;
-
-        graphics.drawString(mc.font, line, (boxW - lineW) / 2, (boxH - mc.font.lineHeight) / 2, color, false);
-
+        graphics.pose().translate(cx, y, 0);
+        graphics.pose().scale(textScale, textScale, 1.0f);
+        graphics.drawString(font, text, -w / 2, 0, color, false);
         graphics.pose().popPose();
-    }
-
-    private static void drawCenteredNoShadow(GuiGraphics graphics, Font font, Component text, int cx, int y, int color) {
-        int w = font.width(text);
-        graphics.drawString(font, text, cx - w / 2, y, color, false);
     }
 
     private static int tickToX(long tick, long center, int cx, int width, long half) {

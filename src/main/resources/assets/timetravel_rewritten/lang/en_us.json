@@ -35,6 +35,7 @@
   "message.timetravel_rewritten.saddle.4": "Hands off.",
   "hud.timetravel_rewritten.panel_on": "Time travel: ON",
   "hud.timetravel_rewritten.panel_off": "Time travel: OFF",
+  "hud.timetravel_rewritten.jump_cooldown":"Time jump cooldown!!! SLOW DOWN >=[",
   "key.timetravel_rewritten.return": "Return to previous time point",
   "key.timetravel_rewritten.back": "Scroll time back",
   "key.timetravel_rewritten.forward": "Scroll time forward",

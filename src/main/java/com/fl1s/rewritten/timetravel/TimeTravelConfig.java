@@ -19,7 +19,6 @@ public class TimeTravelConfig {
         public final EnumValue<HudAnchor> hudAnchor;
         public final IntValue hudOffsetX;
         public final IntValue hudOffsetY;
-        public final BooleanValue compactHud;
         public final BooleanValue oldSfx;
         public final EnumValue<TimeTravelMode> specialMode;
         public final BooleanValue showTimelineMessages;
@@ -38,8 +37,6 @@ public class TimeTravelConfig {
                     .defineInRange("hudOffsetX", 0, -2000, 2000);
             hudOffsetY = builder.comment("Vertical offset.")
                     .defineInRange("hudOffsetY", 0, -2000, 2000);
-            compactHud = builder.comment("Shows the current time only.")
-                    .define("compactHud", false);
             builder.pop();
 
             builder.push("sounds");
