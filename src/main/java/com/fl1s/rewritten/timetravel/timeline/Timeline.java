@@ -103,6 +103,7 @@ public final class Timeline {
         MobBinding.clear();
         VoicechatCompat.deleteAllAudio();
         TimeTravel.timelineSceneManager.forEachRecordingPlayer(pd -> pd.getVisits().clear());
+        TimeTravel.timelineSceneManager.saveRecordingPlayers();
 
         TimeTravel.timelineTick = 0;
         TimeTravel.timelineData.timelineTick = 0;
@@ -235,6 +236,7 @@ public final class Timeline {
         if (TimeTravel.timelineTick % 6000 == 0) {
             TimeTravel.JOURNALS.saveIfDirtyAll();
             MobBinding.saveIfDirty();
+            TimeTravel.timelineSceneManager.saveRecordingPlayers();
         }
     }
 }

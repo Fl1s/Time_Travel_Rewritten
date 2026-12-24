@@ -21,6 +21,7 @@ public class PlayConnectionEvent {
             TimeTravel.timelineSceneManager.addPlayer(playerName, player.position());
             existingData = TimeTravel.timelineSceneManager.getRecordingPlayer(playerName);
         }
+        TimeTravel.timelineSceneManager.savePlayer(existingData);
         final PlayerData playerData = existingData;
 
         if (TimeTravel.timelineData != null && TimeTravel.timelineData.firstStart) {
@@ -50,6 +51,7 @@ public class PlayConnectionEvent {
 
         if (playerData != null) {
             playerData.setActive(false);
+            TimeTravel.timelineSceneManager.savePlayer(playerData);
         }
     }
 }

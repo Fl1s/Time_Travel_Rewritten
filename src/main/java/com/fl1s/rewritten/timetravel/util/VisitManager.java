@@ -70,6 +70,7 @@ public final class VisitManager {
         } else if (!visit.pieces.isEmpty() && visit.endTick > visit.startTick) {
             pd.getVisits().add(visit);
             if (TimeTravelConfig.SERVER.trackVoice.getAsBoolean()) VoicechatCompat.saveVisitAudio(pd, visit.id);
+            TimeTravel.timelineSceneManager.savePlayer(pd);
             TimeTravel.TIMELINE_LOGGER.info("Visit {} of '{}' saved: ticks {}..{}, {} piece(s)",
                     visit.id, pd.getName(), visit.startTick, visit.endTick, visit.pieces.size());
         } else {

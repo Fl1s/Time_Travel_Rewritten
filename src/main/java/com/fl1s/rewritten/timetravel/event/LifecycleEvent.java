@@ -135,6 +135,9 @@ public class LifecycleEvent {
     @SubscribeEvent
     public static void onServerStart(ServerStartedEvent event) {
         onServerStart(event.getServer());
+        TimeTravel.timelineData = TimelineData.load(TimeTravel.worldFolder);
+        TimeTravel.timelineSceneManager = new TimelineSceneManager(TimeTravel.timelineData);
+        TimeTravel.timelineSceneManager.setRecordingPlayers(TimelineData.loadAllPlayers(TimeTravel.worldFolder));
     }
 
     // Server Stopping handler
