@@ -106,7 +106,13 @@ public class TimelineSceneManager {
     }
 
     public void saveRecordingPlayers() {
-        timelineData.recordingPlayers = new HashMap<>(recordingPlayers);
+        for (PlayerData pd : recordingPlayers.values()) {
+            TimelineData.savePlayerFile(TimeTravel.worldFolder, pd);
+        }
+    }
+
+    public void savePlayer(PlayerData pd) {
+        TimelineData.savePlayerFile(TimeTravel.worldFolder, pd);
     }
 
 }

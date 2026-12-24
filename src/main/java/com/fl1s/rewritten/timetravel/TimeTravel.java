@@ -203,7 +203,6 @@ public class TimeTravel {
 	public static void onPlayerLeft(PlayerData pd) {
 		if (isLooping && pd != null && pd.getCurrentVisit() != null) {
 			session().visits.endVisit(pd);
-			timelineSceneManager.saveRecordingPlayers();
 			timelineData.save();
 		}
 	}
@@ -219,11 +218,11 @@ public class TimeTravel {
 			MobTrailJournal.releaseAll();
 			session().visits.endAllVisits();
 			session().clones.stopAll();
-			timelineSceneManager.saveRecordingPlayers();
 		}
 		BlockJournal.flushWatches();
 		JOURNALS.saveAll();
 		MobBinding.save();
+		if (timelineSceneManager != null) timelineSceneManager.saveRecordingPlayers();
 		if (worldFolder != null && timelineData != null) timelineData.save();
 		VoicechatInteractionCompat.clearCooldowns();
 	}

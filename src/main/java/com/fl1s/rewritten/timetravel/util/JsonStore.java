@@ -4,6 +4,8 @@ import com.fl1s.rewritten.timetravel.TimeTravel;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
 import java.io.Reader;
 import java.io.Writer;
 import java.lang.reflect.Type;
@@ -12,6 +14,9 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
+import java.util.zip.ZipException;
 
 /**
  * Atomic JSON read/write helper.
@@ -29,6 +34,18 @@ public final class JsonStore {
 
     public static <T> T load(Path file, Type type) {
         if (file == null || !Files.exists(file)) return null;
+        try (Reader r = new InputStreamReader(
+                new GZIPInputStream(Files.newInputStream(file)), StandardCharsets.UTF_8)) {
+            return GSON.fromJson(r, type);
+        } catch (ZipException e) {
+            return loadPlain(file, type);
+        } catch (Exception e) {
+            TimeTravel.TIMELINE_LOGGER.error("Failed to load JSON: {}", file, e);
+            return null;
+        }
+    }
+
+    private static <T> T loadPlain(Path file, Type type) {
         try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             return GSON.fromJson(r, type);
         } catch (Exception e) {
@@ -42,7 +59,8 @@ public final class JsonStore {
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
         try {
             Files.createDirectories(file.getParent());
-            try (Writer w = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
+            try (Writer w = new OutputStreamWriter(
+                    new GZIPOutputStream(Files.newOutputStream(tmp)), StandardCharsets.UTF_8)) {
                 GSON.toJson(data, type, w);
             }
             try {

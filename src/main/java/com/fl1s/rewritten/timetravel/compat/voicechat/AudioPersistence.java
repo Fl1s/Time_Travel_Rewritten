@@ -8,6 +8,9 @@ import java.io.*;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
+import java.util.zip.ZipException;
 
 /**
  * Handles saving and loading voice data (Opus frames + positions) to/from disk.
@@ -255,78 +258,81 @@ public final class AudioPersistence {
 
     private static void saveSegment(Path file, List<TimedAudioFrame> frames) throws IOException {
         Files.createDirectories(file.getParent());
-
         try (DataOutputStream out = new DataOutputStream(
-                new BufferedOutputStream(Files.newOutputStream(file)))) {
+                new BufferedOutputStream(new GZIPOutputStream(Files.newOutputStream(file))))) {
+            writeSegmentBody(out, frames);
+        }
+    }
 
-            // Header
-            out.write(MAGIC);
-            out.writeInt(FORMAT_VERSION);
-            out.writeInt(frames.size());
-
-            // Frames
-            for (TimedAudioFrame frame : frames) {
-                out.writeInt(frame.tick());
-
-                Vec3 pos = frame.position();
-                if (pos != null) {
-                    out.writeDouble(pos.x);
-                    out.writeDouble(pos.y);
-                    out.writeDouble(pos.z);
-                } else {
-                    out.writeDouble(0);
-                    out.writeDouble(0);
-                    out.writeDouble(0);
-                }
-
-                byte[] opus = frame.opus();
-                out.writeInt(opus.length);
-                out.write(opus);
+    private static void writeSegmentBody(DataOutputStream out, List<TimedAudioFrame> frames) throws IOException {
+        out.write(MAGIC);
+        out.writeInt(FORMAT_VERSION);
+        out.writeInt(frames.size());
+        for (TimedAudioFrame frame : frames) {
+            out.writeInt(frame.tick());
+            Vec3 pos = frame.position();
+            if (pos != null) {
+                out.writeDouble(pos.x);
+                out.writeDouble(pos.y);
+                out.writeDouble(pos.z);
+            } else {
+                out.writeDouble(0);
+                out.writeDouble(0);
+                out.writeDouble(0);
             }
+            byte[] opus = frame.opus();
+            out.writeInt(opus.length);
+            out.write(opus);
         }
     }
 
     private static List<TimedAudioFrame> loadSegment(Path file) {
         try (DataInputStream in = new DataInputStream(
-                new BufferedInputStream(Files.newInputStream(file)))) {
-
-            byte[] magic = new byte[4];
-            in.readFully(magic);
-            if (!Arrays.equals(magic, MAGIC)) {
-                TimeTravel.TIMELINE_LOGGER.warn("[AudioIO] Invalid magic in file: {}", file);
-                return null;
-            }
-
-            int version = in.readInt();
-            if (version != FORMAT_VERSION) {
-                TimeTravel.TIMELINE_LOGGER.warn(
-                        "[AudioIO] Unsupported format version {} in file: {}",
-                        version, file
-                );
-                return null;
-            }
-
-            int frameCount = in.readInt();
-            List<TimedAudioFrame> frames = new ArrayList<>(frameCount);
-
-            for (int i = 0; i < frameCount; i++) {
-                int tick = in.readInt();
-                double x = in.readDouble();
-                double y = in.readDouble();
-                double z = in.readDouble();
-                int opusLen = in.readInt();
-                byte[] opus = new byte[opusLen];
-                in.readFully(opus);
-
-                frames.add(new TimedAudioFrame(tick, opus, new Vec3(x, y, z)));
-            }
-
-            return frames;
-
+                new BufferedInputStream(new GZIPInputStream(Files.newInputStream(file))))) {
+            return readSegmentBody(in, file);
+        } catch (ZipException e) {
+            return loadSegmentPlain(file);
         } catch (IOException e) {
             TimeTravel.TIMELINE_LOGGER.error("[AudioIO] Failed to read file: {}", file, e);
             return null;
         }
+    }
+
+    private static List<TimedAudioFrame> loadSegmentPlain(Path file) {
+        try (DataInputStream in = new DataInputStream(
+                new BufferedInputStream(Files.newInputStream(file)))) {
+            return readSegmentBody(in, file);
+        } catch (IOException e) {
+            TimeTravel.TIMELINE_LOGGER.error("[AudioIO] Failed to read file: {}", file, e);
+            return null;
+        }
+    }
+
+    private static List<TimedAudioFrame> readSegmentBody(DataInputStream in, Path file) throws IOException {
+        byte[] magic = new byte[4];
+        in.readFully(magic);
+        if (!Arrays.equals(magic, MAGIC)) {
+            TimeTravel.TIMELINE_LOGGER.warn("[AudioIO] Invalid magic in file: {}", file);
+            return null;
+        }
+        int version = in.readInt();
+        if (version != FORMAT_VERSION) {
+            TimeTravel.TIMELINE_LOGGER.warn("[AudioIO] Unsupported format version {} in file: {}", version, file);
+            return null;
+        }
+        int frameCount = in.readInt();
+        List<TimedAudioFrame> frames = new ArrayList<>(frameCount);
+        for (int i = 0; i < frameCount; i++) {
+            int tick = in.readInt();
+            double x = in.readDouble();
+            double y = in.readDouble();
+            double z = in.readDouble();
+            int opusLen = in.readInt();
+            byte[] opus = new byte[opusLen];
+            in.readFully(opus);
+            frames.add(new TimedAudioFrame(tick, opus, new Vec3(x, y, z)));
+        }
+        return frames;
     }
 
     /* ------------- PATH HELPERS ------------- */
