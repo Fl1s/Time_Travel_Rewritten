@@ -1,7 +1,8 @@
 package com.fl1s.rewritten.timetravel.util;
 
 public final class TimeFormat {
-    private TimeFormat() {}
+    private TimeFormat() {
+    }
 
     public static String clock(long ticks) {
         long t = Math.max(0, ticks);

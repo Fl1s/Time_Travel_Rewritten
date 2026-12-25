@@ -6,7 +6,8 @@ import com.fl1s.rewritten.timetravel.TimeTravel;
  * Shared replay-state flag used by every trail journal.
  */
 public final class ReplayState {
-    private ReplayState() {}
+    private ReplayState() {
+    }
 
     private static long frontierTick = -1;
 

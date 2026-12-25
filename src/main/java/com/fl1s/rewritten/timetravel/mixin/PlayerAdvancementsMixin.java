@@ -12,8 +12,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(PlayerAdvancements.class)
 public abstract class PlayerAdvancementsMixin {
-    @Shadow private ServerPlayer player;
-    @Shadow public abstract net.minecraft.advancements.AdvancementProgress getOrStartProgress(AdvancementHolder holder);
+    @Shadow
+    private ServerPlayer player;
+
+    @Shadow
+    public abstract net.minecraft.advancements.AdvancementProgress getOrStartProgress(AdvancementHolder holder);
 
     @Inject(method = "award", at = @At("HEAD"), cancellable = true)
     private void tt$blockClone(AdvancementHolder holder, String criterion, CallbackInfoReturnable<Boolean> cir) {

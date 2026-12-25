@@ -78,7 +78,7 @@ public abstract class ServerLevelMixin {
         }
         EffectJournal.recordBlockEvent((ServerLevel) (Object) this, pos, block, a, b);
     }
-    
+
     @Inject(method = "tickNonPassenger(Lnet/minecraft/world/entity/Entity;)V", at = @At("HEAD"), cancellable = true)
     private void tt$puppetTickHead(Entity entity, CallbackInfo ci) {
         if (!TimeTravel.isLooping) return;

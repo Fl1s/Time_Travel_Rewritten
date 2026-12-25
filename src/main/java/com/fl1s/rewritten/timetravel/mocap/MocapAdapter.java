@@ -48,7 +48,8 @@ import java.util.function.Predicate;
  * orphaned in the world.
  */
 public final class MocapAdapter {
-    private MocapAdapter() {}
+    private MocapAdapter() {
+    }
 
     private static MocapController controller;
     private static final Map<String, MocapActiveRecording> activeRecordings = new ConcurrentHashMap<>();
@@ -117,7 +118,10 @@ public final class MocapAdapter {
 
     public static final class RecordingHandle {
         private final MocapActiveRecording rec;
-        private RecordingHandle(MocapActiveRecording rec) { this.rec = rec; }
+
+        private RecordingHandle(MocapActiveRecording rec) {
+            this.rec = rec;
+        }
     }
 
     public static List<RecordingHandle> stopAllRecordings(String playerName) {
@@ -181,13 +185,19 @@ public final class MocapAdapter {
     public static void discardAllRecordings(String playerName) {
         MocapActiveRecording primary = activeRecordings.remove(playerName);
         if (primary != null) {
-            try { primary.discard(CommandOutput.LOGS); } catch (Exception ignored) {}
+            try {
+                primary.discard(CommandOutput.LOGS);
+            } catch (Exception ignored) {
+            }
         }
         for (RecordingContext ctx : new ArrayList<>(RecordingManager.allContexts())) {
             if (!ctx.source.name.equals("+" + TimeTravel.MOD_ID)) continue;
             if (!ctx.recordedPlayer.getName().getString().equals(playerName)) continue;
             if (ctx.isRemoved()) continue;
-            try { ctx.stop(CommandOutput.LOGS); } catch (Exception ignored) {}
+            try {
+                ctx.stop(CommandOutput.LOGS);
+            } catch (Exception ignored) {
+            }
         }
     }
 
@@ -244,18 +254,24 @@ public final class MocapAdapter {
         }
     }
 
-    private static final class ClonePlaybackImpl implements ClonePlayback {
-        private final MocapPlaybackRoot root;
-        ClonePlaybackImpl(MocapPlaybackRoot root) { this.root = root; }
-        @Override public boolean isFinished() { return root.isFinished(); }
-        @Override public void stop() { root.stop(); }
+    private record ClonePlaybackImpl(MocapPlaybackRoot root) implements ClonePlayback {
 
         @Override
-        public void tick(int count) {
-            if (!(root instanceof PlaybackRoot playbackRoot)) return;
-            for (int i = 0; i < count && !root.isFinished(); i++) {
-                playbackRoot.tick();
+            public boolean isFinished() {
+                return root.isFinished();
+            }
+
+            @Override
+            public void stop() {
+                root.stop();
+            }
+
+            @Override
+            public void tick(int count) {
+                if (!(root instanceof PlaybackRoot playbackRoot)) return;
+                for (int i = 0; i < count && !root.isFinished(); i++) {
+                    playbackRoot.tick();
+                }
             }
         }
-    }
 }

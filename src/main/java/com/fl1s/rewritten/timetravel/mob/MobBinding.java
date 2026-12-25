@@ -20,10 +20,12 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class MobBinding {
-    private MobBinding() {}
+    private MobBinding() {
+    }
 
     private static final double RANGE_SQ = 32.0 * 32.0;
-    private static final Type MAP_TYPE = new TypeToken<HashMap<String, Integer>>() {}.getType();
+    private static final Type MAP_TYPE = new TypeToken<HashMap<String, Integer>>() {
+    }.getType();
     private static final Map<UUID, Integer> bound = new HashMap<>();
     private static boolean dirty = false;
 

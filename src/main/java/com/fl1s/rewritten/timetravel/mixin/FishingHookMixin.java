@@ -42,7 +42,7 @@ public abstract class FishingHookMixin implements FishingHookExt {
     @Unique
     private boolean tt$cloneOwned() {
         Player owner = tt$self().getPlayerOwner();
-        return owner != null && Clones.is(owner);
+        return Clones.is(owner);
     }
 
     @Override

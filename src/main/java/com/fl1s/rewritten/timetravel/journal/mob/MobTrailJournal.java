@@ -518,13 +518,13 @@ public final class MobTrailJournal {
                     if (!stack.isEmpty()) {
                         mob.useItem = stack;
                         mob.useItemRemaining = Math.max(1, s.useItemRemaining);
-                        mob.setLivingEntityFlag(1,true);
+                        mob.setLivingEntityFlag(1, true);
                     }
                 } catch (Exception ignored) {
                 }
             } else if (mob.useItemRemaining != s.useItemRemaining) {
                 mob.useItemRemaining = Math.max(1, s.useItemRemaining);
-                mob.setLivingEntityFlag(1,true);
+                mob.setLivingEntityFlag(1, true);
             }
         } else if (!mob.useItem.isEmpty()) {
             mob.useItem = ItemStack.EMPTY;

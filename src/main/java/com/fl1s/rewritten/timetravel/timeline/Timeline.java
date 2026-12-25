@@ -180,7 +180,7 @@ public final class Timeline {
         TimeTravel.broadcastSync();
         TimelineEventBus.fireAfterJump(from, target);
 
-        if (TimeTravelConfig.CLIENT.showTimelineMessages.get()){
+        if (TimeTravelConfig.CLIENT.showTimelineMessages.get()) {
             String msg = initiatorName + " jumped " + (target > from ? "forward" : "back") + " to "
                     + TimeFormat.format(target, TimeTravelConfig.CLIENT.displayTimeInTicks.getAsBoolean()) + " ("
                     + TimeFormat.delta(target - from, TimeTravelConfig.CLIENT.displayTimeInTicks.getAsBoolean()) + ")";

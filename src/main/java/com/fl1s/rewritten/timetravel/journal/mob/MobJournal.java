@@ -20,17 +20,32 @@ import java.util.UUID;
  * neighbouring journals while delegating all storage and replay logic.
  */
 public final class MobJournal {
-    private MobJournal() {}
+    private MobJournal() {
+    }
 
     private static boolean killing = false;
     private static boolean applying = false;
     private static boolean dragonFinishing = false;
 
-    public static boolean isKilling() { return killing; }
-    public static boolean isApplying() { return applying; }
-    public static void enterApplying() { applying = true; }
-    public static void exitApplying() { applying = false; }
-    public static void setKilling(boolean value) { killing = value; }
+    public static boolean isKilling() {
+        return killing;
+    }
+
+    public static boolean isApplying() {
+        return applying;
+    }
+
+    public static void enterApplying() {
+        applying = true;
+    }
+
+    public static void exitApplying() {
+        applying = false;
+    }
+
+    public static void setKilling(boolean value) {
+        killing = value;
+    }
 
     public static void onDragonKilled(EnderDragon dragon) {
         dragonFinishing = true;
@@ -113,7 +128,8 @@ public final class MobJournal {
         MobEventJournal.fastForward(from, to);
     }
 
-    public static void track(Mob mob, Entity who) {}
+    public static void track(Mob mob, Entity who) {
+    }
 
     public static void tick() {
         MobSpawnJournal.tick();

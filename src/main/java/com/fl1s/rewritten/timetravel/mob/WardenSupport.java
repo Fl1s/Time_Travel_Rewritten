@@ -20,10 +20,6 @@ public final class WardenSupport {
     private WardenSupport() {
     }
 
-    static int poseOf(Mob mob) {
-        return mob instanceof Warden w ? w.getPose().ordinal() : -1;
-    }
-
     public static int angerOf(Mob mob) {
         return mob instanceof Warden w ? w.getClientAngerLevel() : -1;
     }

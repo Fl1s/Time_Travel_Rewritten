@@ -19,12 +19,14 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import java.util.*;
 
 public final class ProcessJournal {
-    private ProcessJournal() {}
+    private ProcessJournal() {
+    }
 
     private static final int SIM_BUDGET_PER_TICK = 50_000;
     private static final int MAX_SNAPS = 6000;
 
-    private record Key(String dim, long pos) {}
+    private record Key(String dim, long pos) {
+    }
 
     private static final class Snap {
         Key key;
@@ -80,7 +82,7 @@ public final class ProcessJournal {
 
     public static void trackIfProcess(ServerLevel level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
-        if (be == null || !isProcess(be)) return;
+        if (!isProcess(be)) return;
         Key k = key(level, pos);
         tracked.add(k);
         if (!origins.containsKey(k)) {
@@ -96,7 +98,7 @@ public final class ProcessJournal {
 
     public static void recordEvent(ServerLevel level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
-        if (be == null || !isProcess(be)) return;
+        if (!isProcess(be)) return;
 
         Key k = key(level, pos);
         tracked.add(k);
@@ -126,7 +128,7 @@ public final class ProcessJournal {
             BlockPos pos = BlockPos.of(k.pos());
             if (!level.isLoaded(pos)) continue;
             BlockEntity be = level.getBlockEntity(pos);
-            if (be == null || !isProcess(be)) continue;
+            if (!isProcess(be)) continue;
 
             BlockState state = level.getBlockState(pos);
             if (be instanceof AbstractFurnaceBlockEntity
@@ -149,7 +151,7 @@ public final class ProcessJournal {
             BlockPos pos = BlockPos.of(k.pos());
             if (!level.isLoaded(pos)) return false;
             BlockEntity be = level.getBlockEntity(pos);
-            return be == null || !isProcess(be);
+            return !isProcess(be);
         });
     }
 
@@ -176,7 +178,7 @@ public final class ProcessJournal {
             ServerLevel level = levelOf(s.key);
             if (level == null) continue;
             BlockEntity be = beAt(level, s.key);
-            if (be == null || !isProcess(be)) continue;
+            if (!isProcess(be)) continue;
             restore(be, s.nbt);
             BlockPos pos = BlockPos.of(s.key.pos());
             tickBlockEntity(level, pos, level.getBlockState(pos), be);
@@ -191,16 +193,22 @@ public final class ProcessJournal {
                 while (it.hasNext() && budget > 0) {
                     Map.Entry<Key, Long> en = it.next();
                     ServerLevel level = levelOf(en.getKey());
-                    if (level == null) { it.remove(); continue; }
+                    if (level == null) {
+                        it.remove();
+                        continue;
+                    }
                     BlockEntity be = beAt(level, en.getKey());
-                    if (be == null || !isProcess(be)) { it.remove(); continue; }
+                    if (!isProcess(be)) {
+                        it.remove();
+                        continue;
+                    }
 
                     long remaining = en.getValue();
                     int step = (int) Math.min(remaining, budget);
                     BlockPos pos = BlockPos.of(en.getKey().pos());
                     for (int i = 0; i < step; i++) {
                         BlockEntity current = level.getBlockEntity(pos);
-                        if (current == null || !isProcess(current)) break;
+                        if (!isProcess(current)) break;
                         tickBlockEntity(level, pos, level.getBlockState(pos), current);
                     }
                     touched.add(en.getKey());
@@ -242,7 +250,7 @@ public final class ProcessJournal {
             ServerLevel level = levelOf(k);
             if (level == null) continue;
             BlockEntity be = beAt(level, k);
-            if (be == null || !isProcess(be)) continue;
+            if (!isProcess(be)) continue;
 
             if (to > from) {
                 Snap best = bestEvent(k, from, to);
@@ -336,15 +344,19 @@ public final class ProcessJournal {
         nextSeq = 0;
     }
 
-    public static void load() {}
+    public static void load() {
+    }
 
-    public static void save() {}
+    public static void save() {
+    }
 
-    public static void saveIfDirty() {}
+    public static void saveIfDirty() {
+    }
 
     public static void onJump(long from, long to) {
         afterJump(from, to);
     }
 
-    public static void eraseVisits(Set<Integer> visitIds) {}
+    public static void eraseVisits(Set<Integer> visitIds) {
+    }
 }

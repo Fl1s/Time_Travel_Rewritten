@@ -37,7 +37,8 @@ public final class AdvancementTimeline {
     }
 
     public static void onAwarded(ServerPlayer player, AdvancementHolder holder) {
-        if (!TimeTravel.isLooping || !TimeTravelConfig.SERVER.trackChat.getAsBoolean() || TimeTravel.timelineSceneManager == null) return;
+        if (!TimeTravel.isLooping || !TimeTravelConfig.SERVER.trackChat.getAsBoolean() || TimeTravel.timelineSceneManager == null)
+            return;
         if (isClone(player)) return;
         DisplayInfo display = holder.value().display().orElse(null);
         if (display == null || !display.shouldAnnounceChat()) return;

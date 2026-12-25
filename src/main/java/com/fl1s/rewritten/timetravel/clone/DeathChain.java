@@ -73,7 +73,8 @@ public final class DeathChain {
             if (fx.killHandled) continue;
             fx.killHandled = true;
 
-            if (!TimeTravelConfig.SERVER.chainDeath.getAsBoolean() || TimeTravel.timelineTick <= fx.graceUntil) continue;
+            if (!TimeTravelConfig.SERVER.chainDeath.getAsBoolean() || TimeTravel.timelineTick <= fx.graceUntil)
+                continue;
             if (isRecordedDeath(clone.playerName, clone.visitId)) continue;
 
             TimeTravel.TIMELINE_LOGGER.info("Clone of {} (visit {}) was killed during playback!!! Collapsing the chain",

@@ -43,12 +43,12 @@ public class TTKeyHandler {
         event.register(keyToggle);
     }
 
-    private static boolean isNotReleased(InputEvent.Key event){
+    private static boolean isNotReleased(InputEvent.Key event) {
         return event.getAction() != 0;
     }
 
     @SubscribeEvent
-    public static void onKeyInput (InputEvent.Key event){
+    public static void onKeyInput(InputEvent.Key event) {
         InputConstants.Key input = InputConstants.getKey(event.getKey(), event.getScanCode());
 
 

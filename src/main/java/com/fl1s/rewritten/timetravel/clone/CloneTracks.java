@@ -363,7 +363,8 @@ public final class CloneTracks {
             try {
                 Entity byUuid = level.getEntity(UUID.fromString(uuidStr));
                 if (byUuid != null && !byUuid.isRemoved() && byUuid != clone) return byUuid;
-            } catch (IllegalArgumentException ignored) {}
+            } catch (IllegalArgumentException ignored) {
+            }
         }
 
         if (!TimeTravelConfig.SERVER.pastSelfAttacks.getAsBoolean()) return null;

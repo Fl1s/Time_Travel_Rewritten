@@ -137,11 +137,13 @@ public final class IrSpellsCompat {
         try {
             Class<?> cls = Class.forName("io.redspace.ironsspellbooks.entity.mobs.SummonedSkeleton");
             skeletonTriggerRise = cls.getMethod("triggerRiseAnimation");
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
         try {
             Class<?> cls = Class.forName("io.redspace.ironsspellbooks.entity.mobs.SummonedZombie");
             zombieTriggerRise = cls.getMethod("triggerRiseAnimation");
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
     }
 
     public static void onRiseAnimation(Entity entity) {

@@ -1,15 +1,17 @@
 package com.fl1s.rewritten.timetravel.event;
 
-import com.fl1s.rewritten.timetravel.*;
+import com.fl1s.rewritten.timetravel.TimeTravel;
+import com.fl1s.rewritten.timetravel.TimeTravelConfig;
 import com.fl1s.rewritten.timetravel.commands.TimelineCommands;
 import com.fl1s.rewritten.timetravel.compat.VoicechatCompat;
 import com.fl1s.rewritten.timetravel.compat.VoicechatInteractionCompat;
 import com.fl1s.rewritten.timetravel.data.Clones;
+import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.journal.BlockJournal;
 import com.fl1s.rewritten.timetravel.journal.ProcessJournal;
-import com.fl1s.rewritten.timetravel.mob.MobBinding;
 import com.fl1s.rewritten.timetravel.journal.mob.MobJournal;
 import com.fl1s.rewritten.timetravel.journal.mob.MobStateJournal;
+import com.fl1s.rewritten.timetravel.mob.MobBinding;
 import com.fl1s.rewritten.timetravel.mocap.MocapAdapter;
 import com.fl1s.rewritten.timetravel.timeline.ChatTimeline;
 import com.fl1s.rewritten.timetravel.util.TimelineSceneManager;
@@ -118,26 +120,21 @@ public class LifecycleEvent {
         ChatTimeline.onPlayerChat(event.getPlayer(), event.getRawText());
     }
 
-    // Command registration handler
     @SubscribeEvent
     public static void registerCommands(RegisterCommandsEvent event) {
         TIMELINE_LOGGER.info("Registering TimeTravel commands (NeoForge)");
         TimelineCommands.register(event.getDispatcher());
     }
 
-    // Server Tick handler
     @SubscribeEvent
     public static void onEndServerTick(ServerTickEvent.Post event) {
-        TickNeoForgeEvent.onEndServerTick(event.getServer());
+        TimeTravel.onServerTick();
     }
 
     // Server Started handler
     @SubscribeEvent
     public static void onServerStart(ServerStartedEvent event) {
         onServerStart(event.getServer());
-        TimeTravel.timelineData = TimelineData.load(TimeTravel.worldFolder);
-        TimeTravel.timelineSceneManager = new TimelineSceneManager(TimeTravel.timelineData);
-        TimeTravel.timelineSceneManager.setRecordingPlayers(TimelineData.loadAllPlayers(TimeTravel.worldFolder));
     }
 
     // Server Stopping handler
@@ -148,14 +145,14 @@ public class LifecycleEvent {
 
     // Player Join handler
     @SubscribeEvent
-    public static void onPlayerJoin(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+    public static void onPlayerJoin(PlayerEvent.PlayerLoggedInEvent event) {
         // Cast the entity to ServerPlayer to access server-side fields/methods
         if (event.getEntity() instanceof ServerPlayer player) {
             // Get the network connection handler from the player
             ServerGamePacketListenerImpl connection = player.connection;
             MinecraftServer server = player.level().getServer(); // Get server from player
 
-            PlayConnectionNeoForgeEvent.onJoin(connection, server);
+            PlayConnectionEvent.onJoin(connection, server);
         } else {
             TIMELINE_LOGGER.warn("PlayerLoggedInEvent received a non-ServerPlayer entity?");
         }
@@ -163,48 +160,51 @@ public class LifecycleEvent {
 
     // Player Disconnect handler
     @SubscribeEvent
-    public static void onPlayerDisconnect(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
-        // Cast the entity to ServerPlayer
+    public static void onPlayerDisconnect(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             // Get the network connection handler from the player
             ServerGamePacketListenerImpl connection = player.connection;
 
-            PlayConnectionNeoForgeEvent.onDisconnect(connection);
+            PlayConnectionEvent.onDisconnect(connection);
         } else {
             TIMELINE_LOGGER.warn("PlayerLoggedOutEvent received a non-ServerPlayer entity?");
         }
     }
 
     @SubscribeEvent
-    public static void onPlayerChangedDimension(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
-            PlayerNeoForgeEvent.dimensionChange(serverPlayer);
+    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            if (!TimeTravel.isLooping) return;
+            TimeTravel.handlePlayerDimensionChange(sp);
         }
     }
 
     @SubscribeEvent
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
-            PlayerNeoForgeEvent.respawn(sp);
+            if (!TimeTravel.isLooping) return;
+            PlayerData pd = TimeTravel.timelineSceneManager.getRecordingPlayer(sp.getName().getString());
+            if (pd == null || !pd.getActive()) return;
+            if (pd.getCurrentVisit() == null) {
+                TimeTravel.session().visits.beginVisit(sp, pd);
+            }
         }
     }
 
     // FIXME - remove when mocap updates as it implements its own EmbeddedChannel
     @SubscribeEvent
     public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            if (Clones.is(player)) {
-                try {
-                    Connection conn = player.connection.getConnection();
-                    if (conn.channel() == null) {
-                        Field channelField = Connection.class.getDeclaredField("channel");
-                        channelField.setAccessible(true);
-                        channelField.set(conn, new EmbeddedChannel());
-                        TIMELINE_LOGGER.debug("Injected EmbeddedChannel into FakePlayer connection to prevent NeoForge crashes.");
-                    }
-                } catch (Exception e) {
-                    TIMELINE_LOGGER.error("Failed to inject dummy channel into FakePlayer", e);
+        if (event.getEntity() instanceof ServerPlayer player && Clones.is(player)) {
+            try {
+                Connection conn = player.connection.getConnection();
+                if (conn.channel() == null) {
+                    Field channelField = Connection.class.getDeclaredField("channel");
+                    channelField.setAccessible(true);
+                    channelField.set(conn, new EmbeddedChannel());
+                    TIMELINE_LOGGER.debug("Injected EmbeddedChannel into FakePlayer connection to prevent NeoForge crashes.");
                 }
+            } catch (Exception e) {
+                TIMELINE_LOGGER.error("Failed to inject dummy channel into FakePlayer", e);
             }
         }
     }

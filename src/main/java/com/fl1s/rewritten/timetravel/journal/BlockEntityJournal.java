@@ -36,7 +36,8 @@ import java.util.Map;
 import java.util.Set;
 
 public final class BlockEntityJournal {
-    private BlockEntityJournal() {}
+    private BlockEntityJournal() {
+    }
 
     private static final int MAX_NBT_LENGTH = 65536;
 
@@ -55,14 +56,17 @@ public final class BlockEntityJournal {
 
     private static final Journal<Entry> STORE = new Journal<>(
             "timetravel_rewritten/block_entities.json",
-            new TypeToken<ArrayList<Entry>>() {}.getType(),
+            new TypeToken<ArrayList<Entry>>() {
+            }.getType(),
             e -> e.tick, e -> e.seq, e -> e.visit);
 
     private static final Map<Long, Entry> last = new HashMap<>();
     private static final Map<Long, Long> lastPollTick = new HashMap<>();
     private static boolean applying = false;
 
-    public static boolean isApplying() { return applying; }
+    public static boolean isApplying() {
+        return applying;
+    }
 
     public static boolean isTracked(BlockEntity be) {
         if (be == null) return false;
@@ -71,8 +75,7 @@ public final class BlockEntityJournal {
         if (be instanceof JukeboxBlockEntity) return true;
         if (be instanceof Container) return false;
         if (be instanceof AbstractFurnaceBlockEntity) return false;
-        if (be instanceof BrewingStandBlockEntity) return false;
-        return true;
+        return !(be instanceof BrewingStandBlockEntity);
     }
 
     private static long keyOf(String dim, BlockPos pos) {
@@ -290,7 +293,9 @@ public final class BlockEntityJournal {
         rebuildLastIndex();
     }
 
-    public static void rebuildUpcoming() { STORE.rebuildUpcoming(); }
+    public static void rebuildUpcoming() {
+        STORE.rebuildUpcoming();
+    }
 
     public static void load() {
         last.clear();
@@ -299,8 +304,13 @@ public final class BlockEntityJournal {
         rebuildLastIndex();
     }
 
-    public static void save() { STORE.save(); }
-    public static void saveIfDirty() { STORE.saveIfDirty(); }
+    public static void save() {
+        STORE.save();
+    }
+
+    public static void saveIfDirty() {
+        STORE.saveIfDirty();
+    }
 
     public static void clear() {
         last.clear();

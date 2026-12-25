@@ -75,8 +75,7 @@ public final class ProjectileJournal {
         if (e instanceof FishingHook) return true;
         if (e instanceof FireworkRocketEntity) return true;
         if (Clones.isVisualOnly(e)) return true;
-        if (IrSpellsCompat.isUntracked(e)) return true;
-        return false;
+        return IrSpellsCompat.isUntracked(e);
     }
 
     private static Entry createEntry(ServerLevel level, Entity entity, int kind, int visit) {

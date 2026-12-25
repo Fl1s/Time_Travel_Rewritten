@@ -6,6 +6,8 @@ import net.minecraft.server.level.ServerLevel;
 
 public interface RelayAdapter {
     ResourceLocation recordId();
+
     String serialize(CustomPacketPayload payload);
+
     void replay(String data, int entityId, ServerLevel level);
 }

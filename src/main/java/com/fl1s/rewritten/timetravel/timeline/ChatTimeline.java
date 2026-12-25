@@ -37,7 +37,8 @@ public final class ChatTimeline {
     }
 
     public static void onPlayerChat(ServerPlayer player, String text) {
-        if (!TimeTravel.isLooping || !TimeTravelConfig.SERVER.trackChat.getAsBoolean() || TimeTravel.timelineSceneManager == null) return;
+        if (!TimeTravel.isLooping || !TimeTravelConfig.SERVER.trackChat.getAsBoolean() || TimeTravel.timelineSceneManager == null)
+            return;
         if (Clones.is(player)) return;
         PlayerData pd = TimeTravel.timelineSceneManager.getRecordingPlayer(player.getName().getString());
         if (pd == null || !pd.getActive()) return;

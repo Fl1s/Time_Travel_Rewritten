@@ -6,7 +6,8 @@ import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.monster.warden.Warden;
 
 public final class WardenAnimClient {
-    private WardenAnimClient() {}
+    private WardenAnimClient() {
+    }
 
     public static void handle(WardenAnimPayload payload) {
         Minecraft mc = Minecraft.getInstance();

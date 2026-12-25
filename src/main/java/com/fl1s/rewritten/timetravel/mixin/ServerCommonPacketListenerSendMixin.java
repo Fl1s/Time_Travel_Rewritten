@@ -16,8 +16,10 @@ public abstract class ServerCommonPacketListenerSendMixin {
     private void tt$onSend(Packet<?> packet, CallbackInfo ci) {
         try {
             if (!((Object) this instanceof ServerGamePacketListenerImpl game)) return;
-            if (packet instanceof ClientboundCustomPayloadPacket custom) {
-                CastRelay.onOutgoing(game.player, custom.payload());
+            if (packet instanceof ClientboundCustomPayloadPacket(
+                    net.minecraft.network.protocol.common.custom.CustomPacketPayload payload
+            )) {
+                CastRelay.onOutgoing(game.player, payload);
             }
         } catch (Throwable ignored) {
         }
