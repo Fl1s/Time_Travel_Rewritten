@@ -9,8 +9,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class TimelineCommands {
-    public static final Logger TIMELINE_COMMANDS_LOGGER = LoggerFactory.getLogger("TimelineCommands");
-
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         LiteralArgumentBuilder<CommandSourceStack> commandBuilder = Commands.literal("timetravel");
 
