@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- 2-5 seconds delay during the first time jump after entering the world
+
 ## [1.21.1-0.13.4 - 2026-12-25]
 
 ### Changed
