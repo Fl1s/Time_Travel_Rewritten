@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.21.1-0.13.6 - 2026-12-26]
+
+### Fixed
+
+- Past selves take suffocation damage when rewinding their state in time
+- HUD disappears when opening a chat
+
 ## [1.21.1-0.13.5 - 2026-12-26]
 
 ### Fixed
@@ -30,8 +37,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
-- The hud no longer overlaps active effect icons
-- pastSelfLookaheadTicks config value now updates correctly
+- The hud overlaps active effect icons
+- pastSelfLookaheadTicks config value
 - HUD position anchors
 
 ## [1.21.1-0.13.2 - 2026-12-3]
