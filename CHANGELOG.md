@@ -6,27 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [1.21.1-0.13.6 - 2026-12-26]
+## [1.21.1-0.13.6] - 2026-12-26
 
 ### Fixed
 
 - Past selves take suffocation damage when rewinding their state in time
-- HUD disappears when opening a chat
+- HUD disappears when chat is open
 
-## [1.21.1-0.13.5 - 2026-12-26]
+## [1.21.1-0.13.5] - 2026-12-26
 
 ### Fixed
 
 - 2-5 seconds delay during the first time jump after entering the world
 
-## [1.21.1-0.13.4 - 2026-12-25]
+## [1.21.1-0.13.4] - 2026-12-25
 
 ### Changed
 
 - Journal files are now gzip compressed (optimization alert!!!)
 - Timeline metadata split into multiple files
 
-## [1.21.1-0.13.3 - 2026-12-24]
+## [1.21.1-0.13.3] - 2026-12-24
 
 ### Changed
 
@@ -41,7 +41,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - pastSelfLookaheadTicks config value
 - HUD position anchors
 
-## [1.21.1-0.13.2 - 2026-12-3]
+## [1.21.1-0.13.2] - 2026-12-3
 
 ### Changed
 
@@ -53,7 +53,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Bossbars now sync correctly with frequent time jumps
 - Flickering and endless appearance of projectiles if they were spawned by mobs
 
-## [1.21.1-0.13.1 - 2026-12-2]
+## [1.21.1-0.13.1] - 2026-12-2
 
 ### Added
 
@@ -68,7 +68,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Decorative items duplication on breaking by past self 
 - Paintings do not rollback in time if they were placed before the start of the timeline.
 
-## [1.21.1-0.13.0 - 2026-12-1]
+## [1.21.1-0.13.0] - 2026-12-1
 
 ### Changed
 
@@ -291,10 +291,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - Furnace-like blocks data dupe after jumping forward in time
-
-### [Contributors]
-
-- Fl1s
 
 ## [1.21.1-0.9.5] - 2026-10-17
 
