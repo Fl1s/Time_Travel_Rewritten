@@ -30,7 +30,8 @@ import java.util.concurrent.*;
  */
 public final class VoicechatImpl {
 
-    private VoicechatImpl() {}
+    private VoicechatImpl() {
+    }
 
     public static VoicechatServerApi serverApi;
     public static VolumeCategory TIMELINE_CATEGORY;
@@ -148,7 +149,8 @@ public final class VoicechatImpl {
         return best;
     }
 
-    private record DecodedRegion(int startTick, short[] pcm, Vec3 position) {}
+    private record DecodedRegion(int startTick, short[] pcm, Vec3 position) {
+    }
 
     private static List<DecodedRegion> decodeSpeechRegions(List<TimedAudioFrame> frames) {
         List<DecodedRegion> result = new ArrayList<>();
@@ -516,5 +518,6 @@ public final class VoicechatImpl {
             short[] pcm, net.minecraft.world.entity.Entity entity,
             long absStartTick, int relStartTick,
             Vec3 position
-    ) {}
+    ) {
+    }
 }

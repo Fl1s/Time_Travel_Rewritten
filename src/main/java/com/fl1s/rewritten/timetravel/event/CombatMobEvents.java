@@ -46,7 +46,7 @@ public final class CombatMobEvents {
         LivingEntity self = event.getEntity();
         DamageSource source = event.getSource();
         float amount = event.getAmount();
-        
+
         if (TimeTravel.isLooping && self instanceof ServerPlayer sp && Clones.is(sp)) {
             if (source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.FALL)
                     || source.is(DamageTypes.FLY_INTO_WALL) || source.is(DamageTypes.CRAMMING)) {

@@ -156,7 +156,7 @@ public final class MobStateJournal {
         String currentSig = at == null ? null : at.nbt;
         for (Entry e : list) {
             if (e.tick <= now) continue;
-            if (currentSig == null || !e.nbt.equals(currentSig)) return true;
+            if (!e.nbt.equals(currentSig)) return true;
         }
         return false;
     }

@@ -127,15 +127,46 @@ public final class EntityAndInteractionEvents {
             }
         }
         if (entity instanceof FishingHook hook) {
-            try { CloneTracks.onHookSpawned(hook); }
-            catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("Journal 'fishing' failed on entity spawn", t); }
+            try {
+                CloneTracks.onHookSpawned(hook);
+            } catch (Throwable t) {
+                TimeTravel.TIMELINE_LOGGER.error("Journal 'fishing' failed on entity spawn", t);
+            }
         }
-        try { EntityJournal.onSpawn(self, entity); } catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("EntityJournal.onSpawn failed", t); }
-        try { ProjectileJournal.onSpawn(self, entity); } catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("ProjectileJournal.onSpawn failed", t); }
-        try { TrackedEntityJournal.onSpawn(self, entity); } catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("TrackedEntityJournal.onSpawn failed", t); }
-        try { MobJournal.onEntitySpawn(self, entity); } catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("MobJournal.onEntitySpawn failed", t); }
-        try { ItemFlowJournal.onEntitySpawn(self, entity); } catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("ItemFlowJournal.onEntitySpawn failed", t); }
-        try { VehicleJournal.onEntitySpawn(self, entity); } catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("VehicleJournal.onEntitySpawn failed", t); }
-        try { EntityStateJournal.onSpawn(self, entity); } catch (Throwable t) { TimeTravel.TIMELINE_LOGGER.error("EntityStateJournal.onSpawn failed", t); }
+        try {
+            EntityJournal.onSpawn(self, entity);
+        } catch (Throwable t) {
+            TimeTravel.TIMELINE_LOGGER.error("EntityJournal.onSpawn failed", t);
+        }
+        try {
+            ProjectileJournal.onSpawn(self, entity);
+        } catch (Throwable t) {
+            TimeTravel.TIMELINE_LOGGER.error("ProjectileJournal.onSpawn failed", t);
+        }
+        try {
+            TrackedEntityJournal.onSpawn(self, entity);
+        } catch (Throwable t) {
+            TimeTravel.TIMELINE_LOGGER.error("TrackedEntityJournal.onSpawn failed", t);
+        }
+        try {
+            MobJournal.onEntitySpawn(self, entity);
+        } catch (Throwable t) {
+            TimeTravel.TIMELINE_LOGGER.error("MobJournal.onEntitySpawn failed", t);
+        }
+        try {
+            ItemFlowJournal.onEntitySpawn(self, entity);
+        } catch (Throwable t) {
+            TimeTravel.TIMELINE_LOGGER.error("ItemFlowJournal.onEntitySpawn failed", t);
+        }
+        try {
+            VehicleJournal.onEntitySpawn(self, entity);
+        } catch (Throwable t) {
+            TimeTravel.TIMELINE_LOGGER.error("VehicleJournal.onEntitySpawn failed", t);
+        }
+        try {
+            EntityStateJournal.onSpawn(self, entity);
+        } catch (Throwable t) {
+            TimeTravel.TIMELINE_LOGGER.error("EntityStateJournal.onSpawn failed", t);
+        }
     }
 }

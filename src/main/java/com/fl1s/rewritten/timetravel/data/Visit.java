@@ -35,7 +35,8 @@ public class Visit {
     public List<HealthChange> healths = new ArrayList<>();
     public float lastHealth = -1.0f;
 
-    public Visit() {}
+    public Visit() {
+    }
 
     public Visit(int id, long startTick) {
         this.id = id;
@@ -46,7 +47,8 @@ public class Visit {
         public String recording;
         public long startTick;
 
-        public Piece() {}
+        public Piece() {
+        }
 
         public Piece(String recording, long startTick) {
             this.recording = recording;
@@ -69,7 +71,8 @@ public class Visit {
         public int mode;
         public boolean flying;
 
-        public ModeChange() {}
+        public ModeChange() {
+        }
 
         public ModeChange(long tick, int mode, boolean flying) {
             this.tick = tick;
@@ -82,7 +85,8 @@ public class Visit {
         public long tick;
         public String vehicle;
 
-        public RideChange() {}
+        public RideChange() {
+        }
 
         public RideChange(long tick, String vehicle) {
             this.tick = tick;
@@ -94,7 +98,8 @@ public class Visit {
         public long tick;
         public String target;
 
-        public AttackEvent() {}
+        public AttackEvent() {
+        }
 
         public AttackEvent(long tick, String target) {
             this.tick = tick;
@@ -107,7 +112,8 @@ public class Visit {
         public String id;
         public String nbt;
 
-        public AttrChange() {}
+        public AttrChange() {
+        }
 
         public AttrChange(long tick, String id, String nbt) {
             this.tick = tick;
@@ -121,7 +127,8 @@ public class Visit {
         public int type;
         public int result;
 
-        public FishEvent() {}
+        public FishEvent() {
+        }
 
         public FishEvent(long tick, int type, int result) {
             this.tick = tick;

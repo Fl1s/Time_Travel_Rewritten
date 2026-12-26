@@ -28,7 +28,8 @@ import java.util.*;
  * says they should. Continuous state lives in {@link MobTrailJournal}.
  */
 public final class MobEventJournal {
-    private MobEventJournal() {}
+    private MobEventJournal() {
+    }
 
     public static final class Entry {
         public long tick;
@@ -46,14 +47,23 @@ public final class MobEventJournal {
 
     private static final Journal<Entry> STORE = new Journal<>(
             "timetravel_rewritten/mob_events.json",
-            new TypeToken<ArrayList<Entry>>() {}.getType(),
+            new TypeToken<ArrayList<Entry>>() {
+            }.getType(),
             e -> e.tick, e -> e.seq, e -> e.visit);
 
     private static int creeperExplosionDepth = 0;
 
-    public static void enterCreeperExplosion() { creeperExplosionDepth++; }
-    public static void exitCreeperExplosion() { creeperExplosionDepth = Math.max(0, creeperExplosionDepth - 1); }
-    public static boolean isCreeperExploding() { return creeperExplosionDepth > 0; }
+    public static void enterCreeperExplosion() {
+        creeperExplosionDepth++;
+    }
+
+    public static void exitCreeperExplosion() {
+        creeperExplosionDepth = Math.max(0, creeperExplosionDepth - 1);
+    }
+
+    public static boolean isCreeperExploding() {
+        return creeperExplosionDepth > 0;
+    }
 
     private static final Map<UUID, Entry> latestDeath = new HashMap<>();
     private static final PriorityQueue<Entry> pendingDeaths = new PriorityQueue<>(
@@ -96,7 +106,9 @@ public final class MobEventJournal {
         return e != null && e.tick <= tick;
     }
 
-    public static Entry deathOf(UUID id) { return latestDeath.get(id); }
+    public static Entry deathOf(UUID id) {
+        return latestDeath.get(id);
+    }
 
     public static void tick() {
         if (!TimeTravel.isLooping) return;
@@ -163,7 +175,9 @@ public final class MobEventJournal {
         EffectJournal.silently(() -> ParticleJournal.silently(fx));
     }
 
-    public static void onJump(long from, long to) { rebuildUpcoming(); }
+    public static void onJump(long from, long to) {
+        rebuildUpcoming();
+    }
 
     public static void eraseVisits(Set<Integer> visitIds) {
         STORE.entries().removeIf(e -> visitIds.contains(e.visit));
@@ -221,8 +235,13 @@ public final class MobEventJournal {
         rebuildUpcoming();
     }
 
-    public static void save() { STORE.save(); }
-    public static void saveIfDirty() { STORE.saveIfDirty(); }
+    public static void save() {
+        STORE.save();
+    }
+
+    public static void saveIfDirty() {
+        STORE.saveIfDirty();
+    }
 
     public static void clear() {
         latestDeath.clear();

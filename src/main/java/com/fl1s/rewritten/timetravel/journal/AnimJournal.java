@@ -14,7 +14,8 @@ import java.util.ArrayList;
 import java.util.Set;
 
 public final class AnimJournal {
-    private AnimJournal() {}
+    private AnimJournal() {
+    }
 
     public static final class Entry {
         public long tick;
@@ -25,7 +26,8 @@ public final class AnimJournal {
     }
 
     private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten/anims.json",
-            new TypeToken<ArrayList<Entry>>() {}.getType(),
+            new TypeToken<ArrayList<Entry>>() {
+            }.getType(),
             e -> e.tick, e -> e.seq, e -> e.visit);
 
     public static void record(long tick, int visit, ResourceLocation typeId, String data) {
@@ -60,11 +62,31 @@ public final class AnimJournal {
         }
     }
 
-    public static void rebuildUpcoming() { STORE.rebuildUpcoming(); }
-    public static void onJump(long from, long to) { STORE.rebuildUpcoming(); }
-    public static void eraseVisits(Set<Integer> visitIds) { STORE.eraseVisits(visitIds); }
-    public static void load() { STORE.load(); }
-    public static void save() { STORE.save(); }
-    public static void saveIfDirty() { STORE.saveIfDirty(); }
-    public static void clear() { STORE.clear(); }
+    public static void rebuildUpcoming() {
+        STORE.rebuildUpcoming();
+    }
+
+    public static void onJump(long from, long to) {
+        STORE.rebuildUpcoming();
+    }
+
+    public static void eraseVisits(Set<Integer> visitIds) {
+        STORE.eraseVisits(visitIds);
+    }
+
+    public static void load() {
+        STORE.load();
+    }
+
+    public static void save() {
+        STORE.save();
+    }
+
+    public static void saveIfDirty() {
+        STORE.saveIfDirty();
+    }
+
+    public static void clear() {
+        STORE.clear();
+    }
 }

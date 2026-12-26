@@ -18,7 +18,8 @@ import java.util.Set;
  * Per-dimension weather journal.
  */
 public final class WeatherJournal {
-    private WeatherJournal() {}
+    private WeatherJournal() {
+    }
 
     private static final int FAR = 1_000_000;
 
@@ -36,7 +37,8 @@ public final class WeatherJournal {
 
     private static final Journal<Entry> STORE = new Journal<>(
             "timetravel_rewritten/weather.json",
-            new TypeToken<ArrayList<Entry>>() {}.getType(),
+            new TypeToken<ArrayList<Entry>>() {
+            }.getType(),
             e -> e.tick, e -> e.seq, e -> e.visit);
 
     private static final Map<String, Entry> current = new HashMap<>();

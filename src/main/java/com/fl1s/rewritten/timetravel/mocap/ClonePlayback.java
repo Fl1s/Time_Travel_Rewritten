@@ -8,6 +8,8 @@ package com.fl1s.rewritten.timetravel.mocap;
  */
 public interface ClonePlayback {
     boolean isFinished();
+
     void stop();
+
     void tick(int count);
 }

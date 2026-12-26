@@ -68,7 +68,8 @@ public final class AudioPersistence {
         return pool;
     }
 
-    private AudioPersistence() {} // utility class
+    private AudioPersistence() {
+    } // utility class
 
     /* ------------- PUBLIC API ------------- */
 

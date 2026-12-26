@@ -6,8 +6,12 @@ import net.minecraft.world.entity.vehicle.ContainerEntity;
 public final class Removal {
     private Removal() {
     }
+
     private static int silent;
-    public static boolean isSilent() { return silent > 0; }
+
+    public static boolean isSilent() {
+        return silent > 0;
+    }
 
     public static void discardWithoutDrops(Entity entity) {
         silent++;

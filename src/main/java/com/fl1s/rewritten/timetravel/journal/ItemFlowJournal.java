@@ -29,12 +29,14 @@ import java.util.*;
  * recorded ticks.
  */
 public final class ItemFlowJournal {
-    private ItemFlowJournal() {}
+    private ItemFlowJournal() {
+    }
 
     public static final int KIND_PICKUP = 0;
     public static final int KIND_DROP = 1;
     public static final int KIND_DESTROY = 2;
     private static final int ITEM_LIFESPAN = 6000;
+
     public static final class Entry {
         public int kind;
         public long tick;
@@ -52,7 +54,8 @@ public final class ItemFlowJournal {
 
     private static final Journal<Entry> STORE = new Journal<>(
             "timetravel_rewritten/item_flow.json",
-            new TypeToken<ArrayList<Entry>>() {}.getType(),
+            new TypeToken<ArrayList<Entry>>() {
+            }.getType(),
             e -> e.tick, e -> e.seq, e -> e.visit);
 
     private static final PriorityQueue<Entry> pending = new PriorityQueue<>(
@@ -96,16 +99,41 @@ public final class ItemFlowJournal {
     private static int replayDepth = 0;
     private static LivingEntity capturingEntity = null;
 
-    public static boolean isApplying() { return applying; }
-    public static boolean isSuppressDrop() { return suppressDrop; }
-    public static void setSuppressDrop(boolean v) { suppressDrop = v; }
-    public static boolean isCapturingDeath() { return capturingEntity != null; }
-    public static void beginDeathCapture(LivingEntity e) { capturingEntity = e; }
-    public static void endDeathCapture() { capturingEntity = null; }
-    public static boolean isTracked(UUID id) { return tracked.contains(id); }
+    public static boolean isApplying() {
+        return applying;
+    }
 
-    public static void pushReplay() { replayDepth++; }
-    public static void popReplay() { replayDepth = Math.max(0, replayDepth - 1); }
+    public static boolean isSuppressDrop() {
+        return suppressDrop;
+    }
+
+    public static void setSuppressDrop(boolean v) {
+        suppressDrop = v;
+    }
+
+    public static boolean isCapturingDeath() {
+        return capturingEntity != null;
+    }
+
+    public static void beginDeathCapture(LivingEntity e) {
+        capturingEntity = e;
+    }
+
+    public static void endDeathCapture() {
+        capturingEntity = null;
+    }
+
+    public static boolean isTracked(UUID id) {
+        return tracked.contains(id);
+    }
+
+    public static void pushReplay() {
+        replayDepth++;
+    }
+
+    public static void popReplay() {
+        replayDepth = Math.max(0, replayDepth - 1);
+    }
 
     public static boolean isCloneKill() {
         return capturingEntity != null && killedByClone(capturingEntity);
@@ -116,7 +144,7 @@ public final class ItemFlowJournal {
         if (src == null) return false;
         Entity attacker = src.getEntity();
         Entity direct = src.getDirectEntity();
-        return (attacker != null && Clones.is(attacker)) || (direct != null && Clones.is(direct));
+        return (Clones.is(attacker)) || (Clones.is(direct));
     }
 
     private static void indexEntry(Entry e) {
@@ -134,7 +162,8 @@ public final class ItemFlowJournal {
                 Entry cur = destroyIndex.get(e.itemUuid);
                 if (cur == null || e.tick < cur.tick) destroyIndex.put(e.itemUuid, e);
             }
-            default -> { }
+            default -> {
+            }
         }
     }
 
@@ -153,7 +182,7 @@ public final class ItemFlowJournal {
         if (replayDepth > 0 || suppressDrop) return true;
         if (MobJournal.isApplying() || MobJournal.isKilling()) return true;
         Entity owner = item.getOwner();
-        if (owner != null && Clones.is(owner)) return true;
+        if (Clones.is(owner)) return true;
         return capturingEntity != null && killedByClone(capturingEntity);
     }
 
@@ -393,7 +422,10 @@ public final class ItemFlowJournal {
     }
 
     public static void onJump(long from, long target) {
-        if (TimeTravel.server == null) { rebuildUpcoming(); return; }
+        if (TimeTravel.server == null) {
+            rebuildUpcoming();
+            return;
+        }
         toDiscard.clear();
         releaseAllGhosts();
 
@@ -564,7 +596,10 @@ public final class ItemFlowJournal {
         releaseAllGhosts();
         STORE.save();
     }
-    public static void saveIfDirty() { STORE.saveIfDirty(); }
+
+    public static void saveIfDirty() {
+        STORE.saveIfDirty();
+    }
 
     public static void clear() {
         pending.clear();

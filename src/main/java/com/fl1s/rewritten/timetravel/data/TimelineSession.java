@@ -10,21 +10,33 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 
 public final class TimelineSession {
 
-    /** Clone playback, pending queue, sounds, skip budget. */
+    /**
+     * Clone playback, pending queue, sounds, skip budget.
+     */
     public final CloneManager clones = new CloneManager();
 
-    /** Death tracking and paradox chain collapse. */
+    /**
+     * Death tracking and paradox chain collapse.
+     */
     public final DeathChain deathChain = new DeathChain();
 
-    /** Visit lifecycle: begin/end on join/leave/jump, save mocap pieces. */
+    /**
+     * Visit lifecycle: begin/end on join/leave/jump, save mocap pieces.
+     */
     public final VisitManager visits = new VisitManager();
 
-    /** Core timeline: clock, jumps, per-tick work. */
+    /**
+     * Core timeline: clock, jumps, per-tick work.
+     */
     public final Timeline timeline = new Timeline();
 
-    /** Server tick of the previous jump (for the return command). */
+    /**
+     * Server tick of the previous jump (for the return command).
+     */
     public long lastJumpOrigin = -1;
 
-    /** Tasks deferred to the next server tick. */
+    /**
+     * Tasks deferred to the next server tick.
+     */
     public final Queue<Runnable> delayedTasks = new ConcurrentLinkedQueue<>();
 }

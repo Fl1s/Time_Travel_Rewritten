@@ -21,7 +21,8 @@ import net.minecraft.world.phys.Vec3;
 import java.util.*;
 
 public final class MobSpawnJournal {
-    private MobSpawnJournal() {}
+    private MobSpawnJournal() {
+    }
 
     public static final class Entry {
         public long tick;
@@ -40,7 +41,8 @@ public final class MobSpawnJournal {
 
     private static final Journal<Entry> STORE = new Journal<>(
             "timetravel_rewritten/mob_spawns.json",
-            new TypeToken<ArrayList<Entry>>() {}.getType(),
+            new TypeToken<ArrayList<Entry>>() {
+            }.getType(),
             e -> e.tick, e -> e.seq, e -> e.visit);
 
     private static final Map<UUID, Entry> canon = new HashMap<>();
@@ -204,8 +206,7 @@ public final class MobSpawnJournal {
 
     private static boolean isGoneAt(Entry e, long now) {
         if (MobEventJournal.hasDeathAtOrBefore(e.uuid, now)) return true;
-        if (e.despawnTick >= 0 && e.despawnTick <= now) return true;
-        return false;
+        return e.despawnTick >= 0 && e.despawnTick <= now;
     }
 
     public static void tick() {
@@ -250,27 +251,27 @@ public final class MobSpawnJournal {
     public static void onJump() {
         isJumping = true;
         try {
-        long now = TimeTravel.timelineTick;
-        for (Entry e : STORE.entries()) {
-            ServerLevel level = TimeTravel.server.getLevel(Levels.key(e.dim));
-            if (level == null) continue;
+            long now = TimeTravel.timelineTick;
+            for (Entry e : STORE.entries()) {
+                ServerLevel level = TimeTravel.server.getLevel(Levels.key(e.dim));
+                if (level == null) continue;
 
-            boolean shouldExist = e.tick <= now && !isGoneAt(e, now);
-            Entity current = findLoaded(level, e.uuid);
+                boolean shouldExist = e.tick <= now && !isGoneAt(e, now);
+                Entity current = findLoaded(level, e.uuid);
 
-            if (!shouldExist) {
-                if (current != null && !current.isRemoved()) discardForReplay(current);
-                continue;
-            }
-            if (current != null && !current.isRemoved() && current instanceof LivingEntity living
-                    && (living.isDeadOrDying() || living.deathTime > 0)) {
-                discardForReplay(current);
-                current = null;
-            }
+                if (!shouldExist) {
+                    if (current != null && !current.isRemoved()) discardForReplay(current);
+                    continue;
+                }
+                if (current != null && !current.isRemoved() && current instanceof LivingEntity living
+                        && (living.isDeadOrDying() || living.deathTime > 0)) {
+                    discardForReplay(current);
+                    current = null;
+                }
 
-            if (current == null || current.isRemoved()) {
-                revive(level, e);
-            }
+                if (current == null || current.isRemoved()) {
+                    revive(level, e);
+                }
             }
             rebuildUpcoming();
         } finally {
@@ -360,8 +361,13 @@ public final class MobSpawnJournal {
         rebuildUpcoming();
     }
 
-    public static void save() { STORE.save(); }
-    public static void saveIfDirty() { STORE.saveIfDirty(); }
+    public static void save() {
+        STORE.save();
+    }
+
+    public static void saveIfDirty() {
+        STORE.saveIfDirty();
+    }
 
     public static void clear() {
         canon.clear();

@@ -35,12 +35,17 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class VoicechatInteractionCompat {
 
-    private VoicechatInteractionCompat() {}
+    private VoicechatInteractionCompat() {
+    }
 
-    /** The resolved game event ({@code vcinteraction:voice} or {@code timetravel_rewritten:voice}), or {@code null} if disabled. */
+    /**
+     * The resolved game event ({@code vcinteraction:voice} or {@code timetravel_rewritten:voice}), or {@code null} if disabled.
+     */
     private static Holder<GameEvent> voiceEvent;
 
-    /** Per-entity cooldown tracking (UUID -> last game-time the event was emitted). */
+    /**
+     * Per-entity cooldown tracking (UUID -> last game-time the event was emitted).
+     */
     private static final Map<UUID, Long> cooldowns = new ConcurrentHashMap<>();
 
     // --- game event resolution -----------------------------------------
@@ -103,13 +108,16 @@ public final class VoicechatInteractionCompat {
 
         long gameTime = level.getGameTime();
         Long lastEmit = cooldowns.get(entity.getUUID());
-        if (lastEmit != null && gameTime - lastEmit < TimeTravelConfig.SERVER.voiceInteractionCooldownTicks.get()) return;
+        if (lastEmit != null && gameTime - lastEmit < TimeTravelConfig.SERVER.voiceInteractionCooldownTicks.get())
+            return;
 
         cooldowns.put(entity.getUUID(), gameTime);
         entity.gameEvent(voiceEvent);
     }
 
-    /** Clears all per-entity cooldowns. Call on /tt stop or server shutdown. */
+    /**
+     * Clears all per-entity cooldowns. Call on /tt stop or server shutdown.
+     */
     public static void clearCooldowns() {
         cooldowns.clear();
     }

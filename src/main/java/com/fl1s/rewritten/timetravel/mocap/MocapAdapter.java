@@ -27,6 +27,7 @@ import net.mt1006.mocap.mocap.recording.RecordingContext;
 import net.mt1006.mocap.mocap.recording.RecordingManager;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -48,10 +49,12 @@ import java.util.function.Predicate;
  * orphaned in the world.
  */
 public final class MocapAdapter {
-    private MocapAdapter() {}
+    private MocapAdapter() {
+    }
 
     private static MocapController controller;
     private static final Map<String, MocapActiveRecording> activeRecordings = new ConcurrentHashMap<>();
+    private static final Map<String, MocapRecordingFile> recordingFileCache = new ConcurrentHashMap<>();
 
     public static void init(MinecraftServer server, boolean hurtPastSelves,
                             boolean trackItems, int entityTrackingDistance) {
@@ -85,6 +88,15 @@ public final class MocapAdapter {
 
     public static void reset() {
         activeRecordings.clear();
+        recordingFileCache.clear();
+    }
+
+    public static void warmupRecordings(Collection<String> names) {
+        if (controller == null || names == null || names.isEmpty()) return;
+        for (String name : names) {
+            if (name == null || name.isBlank()) continue;
+            getRecordingFileCached(name);
+        }
     }
 
     public static void updateEntitiesToTrack(boolean items, int entityTrackingDistance) {
@@ -117,7 +129,10 @@ public final class MocapAdapter {
 
     public static final class RecordingHandle {
         private final MocapActiveRecording rec;
-        private RecordingHandle(MocapActiveRecording rec) { this.rec = rec; }
+
+        private RecordingHandle(MocapActiveRecording rec) {
+            this.rec = rec;
+        }
     }
 
     public static List<RecordingHandle> stopAllRecordings(String playerName) {
@@ -163,7 +178,11 @@ public final class MocapAdapter {
         try {
             stripBlockActions(handle.rec);
             MocapRecordingFile file = handle.rec.save(CommandOutput.LOGS, name);
-            return file != null;
+            if (file != null) {
+                recordingFileCache.put(name, file);
+                return true;
+            }
+            return false;
         } catch (Exception e) {
             TimeTravel.TIMELINE_LOGGER.error("Failed to save recording '{}'", name, e);
             return false;
@@ -181,17 +200,24 @@ public final class MocapAdapter {
     public static void discardAllRecordings(String playerName) {
         MocapActiveRecording primary = activeRecordings.remove(playerName);
         if (primary != null) {
-            try { primary.discard(CommandOutput.LOGS); } catch (Exception ignored) {}
+            try {
+                primary.discard(CommandOutput.LOGS);
+            } catch (Exception ignored) {
+            }
         }
         for (RecordingContext ctx : new ArrayList<>(RecordingManager.allContexts())) {
             if (!ctx.source.name.equals("+" + TimeTravel.MOD_ID)) continue;
             if (!ctx.recordedPlayer.getName().getString().equals(playerName)) continue;
             if (ctx.isRemoved()) continue;
-            try { ctx.stop(CommandOutput.LOGS); } catch (Exception ignored) {}
+            try {
+                ctx.stop(CommandOutput.LOGS);
+            } catch (Exception ignored) {
+            }
         }
     }
 
     public static void deleteRecording(String name) {
+        recordingFileCache.remove(name);
         try {
             MocapRecordingFile file = MocapRecordingFile.get(CommandOutput.LOGS, name);
             if (file != null && file.exists()) file.remove(CommandOutput.LOGS);
@@ -212,13 +238,24 @@ public final class MocapAdapter {
         }
     }
 
+    private static MocapRecordingFile getRecordingFileCached(String recordingName) {
+        MocapRecordingFile cached = recordingFileCache.get(recordingName);
+        if (cached != null && cached.exists()) return cached;
+        MocapRecordingFile file = MocapRecordingFile.get(CommandOutput.LOGS, recordingName);
+        if (file != null && file.exists()) {
+            recordingFileCache.put(recordingName, file);
+            return file;
+        }
+        recordingFileCache.remove(recordingName);
+        return null;
+    }
+
     public static ClonePlayback startPlayback(String recordingName, String nickname, Skin skin,
                                               int delayTicks) {
         if (controller == null) return null;
 
-        MocapRecordingFile file = MocapRecordingFile.get(CommandOutput.LOGS, recordingName);
-        if (file == null || !file.exists()) {
-            TimeTravel.TIMELINE_LOGGER.warn("Recording '{}' not found - skipping clone", recordingName);
+        MocapRecordingFile file = getRecordingFileCached(recordingName);
+        if (file == null) {
             return null;
         }
 
@@ -244,11 +281,17 @@ public final class MocapAdapter {
         }
     }
 
-    private static final class ClonePlaybackImpl implements ClonePlayback {
-        private final MocapPlaybackRoot root;
-        ClonePlaybackImpl(MocapPlaybackRoot root) { this.root = root; }
-        @Override public boolean isFinished() { return root.isFinished(); }
-        @Override public void stop() { root.stop(); }
+    private record ClonePlaybackImpl(MocapPlaybackRoot root) implements ClonePlayback {
+
+        @Override
+        public boolean isFinished() {
+            return root.isFinished();
+        }
+
+        @Override
+        public void stop() {
+            root.stop();
+        }
 
         @Override
         public void tick(int count) {

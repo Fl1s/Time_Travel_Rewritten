@@ -14,7 +14,8 @@ import java.util.UUID;
  * Purely cosmetic; has absoolute no effect on gameplay (c:u my beloved, hehe).
  */
 public final class DoomedFeedback {
-    private DoomedFeedback() {}
+    private DoomedFeedback() {
+    }
 
     private static final String[] DOOMED_MESSAGES = {
             "message.timetravel_rewritten.doomed.1",

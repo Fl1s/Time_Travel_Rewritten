@@ -22,14 +22,8 @@ import net.neoforged.neoforge.event.entity.living.LivingUseTotemEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-
 @EventBusSubscriber(modid = TimeTravel.MOD_ID)
 public final class ItemAndActionEvents {
-    private static final Map<UUID, Integer> pickupCounts = new ConcurrentHashMap<>();
-
     @SubscribeEvent
     public static void onItemPickupPost(ItemEntityPickupEvent.Post event) {
         ItemEntity item = event.getItemEntity();

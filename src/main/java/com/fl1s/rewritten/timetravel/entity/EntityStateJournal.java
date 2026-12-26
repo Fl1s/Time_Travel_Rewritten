@@ -29,7 +29,8 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class EntityStateJournal {
-    private EntityStateJournal() {}
+    private EntityStateJournal() {
+    }
 
     private static final String[] ARMOR_STAND_KEYS = {"ArmorItems", "HandItems", "Pose", "DisabledSlots", "Invisible",
             "ShowArms", "NoBasePlate", "Small", "Marker", "CustomName", "CustomNameVisible"};
@@ -49,7 +50,8 @@ public final class EntityStateJournal {
     }
 
     private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten/entity_states.json",
-            new TypeToken<ArrayList<Entry>>() {}.getType(), e -> e.tick, e -> e.seq, e -> e.visit);
+            new TypeToken<ArrayList<Entry>>() {
+            }.getType(), e -> e.tick, e -> e.seq, e -> e.visit);
 
     private static final Map<UUID, List<Entry>> byUuid = new HashMap<>();
     private static boolean applying = false;
@@ -280,8 +282,13 @@ public final class EntityStateJournal {
         rebuildIndex();
     }
 
-    public static void save() { STORE.save(); }
-    public static void saveIfDirty() { STORE.saveIfDirty(); }
+    public static void save() {
+        STORE.save();
+    }
+
+    public static void saveIfDirty() {
+        STORE.saveIfDirty();
+    }
 
     public static void clear() {
         byUuid.clear();

@@ -15,7 +15,8 @@ import java.util.concurrent.CompletableFuture;
  */
 public final class VoicechatCompat {
 
-    private VoicechatCompat() {}
+    private VoicechatCompat() {
+    }
 
     public static void onCloneStart(PlayerData data, int visitId, int segment, long visitStartTick, Entity entity) {
         if (!TimeTravel.voiceChatLoaded) return;

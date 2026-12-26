@@ -14,6 +14,6 @@ public abstract class ShriekerMixin {
 
     @Inject(method = "tryShriek", at = @At("HEAD"), cancellable = true)
     private void tt$noCloneShriek(ServerLevel level, ServerPlayer player, CallbackInfo ci) {
-        if (player != null && Clones.is(player)) ci.cancel();
+        if (Clones.is(player)) ci.cancel();
     }
 }

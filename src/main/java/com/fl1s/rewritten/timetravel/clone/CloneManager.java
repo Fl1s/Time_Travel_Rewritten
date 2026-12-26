@@ -46,10 +46,12 @@ public final class CloneManager {
     private static final float APPEAR_SOUND_PITCH = 1.8f;
 
     public record PendingPiece(long startTick, String recording, String playerName, int skipTicks,
-                               int visitId, int segment, long visitStartTick) {}
+                               int visitId, int segment, long visitStartTick) {
+    }
 
     public record PendingSound(long tick, String dim, double x, double y, double z, int dir,
-                               String playerName, int visitId, boolean appear) {}
+                               String playerName, int visitId, boolean appear) {
+    }
 
     static final class Clone {
         final ClonePlayback root;
@@ -81,7 +83,9 @@ public final class CloneManager {
     private boolean needsRebuild = true;
     private boolean idle = false;
 
-    public void markNeedsRebuild() { needsRebuild = true; }
+    public void markNeedsRebuild() {
+        needsRebuild = true;
+    }
 
     public boolean consumeNeedsRebuild() {
         boolean r = needsRebuild;
@@ -89,12 +93,21 @@ public final class CloneManager {
         return r;
     }
 
-    public boolean isIdle() { return idle; }
-    public void setIdle(boolean v) { idle = v; }
+    public boolean isIdle() {
+        return idle;
+    }
 
-    public int countPending() { return pending.size(); }
+    public void setIdle(boolean v) {
+        idle = v;
+    }
 
-    List<Clone> roots() { return roots; }
+    public int countPending() {
+        return pending.size();
+    }
+
+    List<Clone> roots() {
+        return roots;
+    }
 
     public void clearPending() {
         pending.clear();
@@ -387,6 +400,7 @@ public final class CloneManager {
                     SoundSource.PLAYERS, 1.4f, 0.5f);
         }
     }
+
     public int visitIdOf(Entity entity) {
         if (!(entity instanceof ServerPlayer player)) return -1;
         if (Clones.is(player)) {

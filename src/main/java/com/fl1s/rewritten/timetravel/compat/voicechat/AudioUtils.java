@@ -10,7 +10,8 @@ package com.fl1s.rewritten.timetravel.compat.voicechat;
  */
 public final class AudioUtils {
 
-    private AudioUtils() {}
+    private AudioUtils() {
+    }
 
     /**
      * Calculates the audio level of a PCM signal in decibels.
@@ -42,7 +43,7 @@ public final class AudioUtils {
     /**
      * Checks whether a PCM audio frame exceeds the given dB threshold.
      *
-     * @param samples   16-bit PCM samples
+     * @param samples     16-bit PCM samples
      * @param thresholdDb minimum activation level in dB (e.g. −50)
      * @return {@code true} if the audio level meets or exceeds the threshold
      */

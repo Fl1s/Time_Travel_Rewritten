@@ -388,7 +388,10 @@ public final class CloneVanishFx {
         while (ait.hasNext()) {
             Effect a = ait.next();
             float ms = (now - a.startTick) * MS_PER_TICK;
-            if (ms > APPEAR_MS + CLEANUP_MS) { ait.remove(); continue; }
+            if (ms > APPEAR_MS + CLEANUP_MS) {
+                ait.remove();
+                continue;
+            }
             if ((!spritesEnabled && !flowerEnabled) || ms < 0.0F) continue;
             Entity entity = level.getEntity(a.entityId);
             if (entity == null) continue;
