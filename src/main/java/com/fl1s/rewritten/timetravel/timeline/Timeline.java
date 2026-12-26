@@ -24,6 +24,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameRules;
 
+import java.util.ArrayList;
+import java.util.List;
 /**
  * Core timeline: shared clock, jump orchestration, and per-server-tick work.
  */
@@ -60,6 +62,19 @@ public final class Timeline {
 
         TimeTravel.forEachOnlineRecorded(s.visits::beginVisit);
         TimeTravel.JOURNALS.rebuildUpcomingAll();
+        if (TimeTravel.timelineSceneManager != null) {
+            List<String> recNames = new ArrayList<>();
+            TimeTravel.timelineSceneManager.forEachRecordingPlayer(pd -> {
+                for (var v : pd.getVisits()) {
+                    for (var p : v.pieces) {
+                        if (p.recording != null && !p.recording.isBlank()) {
+                            recNames.add(p.recording);
+                        }
+                    }
+                }
+            });
+            MocapAdapter.warmupRecordings(recNames);
+        }
         ProcessJournal.snapshotOrigins(TimeTravel.server.getPlayerList().getPlayers());
         TimeTravel.timelineData.save();
         TimeTravel.broadcastSync();
