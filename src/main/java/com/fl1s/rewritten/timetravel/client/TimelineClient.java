@@ -14,6 +14,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -253,7 +254,7 @@ public final class TimelineClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
         if (!running || !TimeTravelConfig.CLIENT.showTimelineInfo.get()) return;
-        if (mc.screen != null) return;
+        if (mc.screen != null && !(mc.screen instanceof ChatScreen)) return;
 
         boolean showTicks = TimeTravelConfig.CLIENT.displayTimeInTicks.getAsBoolean();
         boolean previewing = previewTick != NO_PREVIEW;
