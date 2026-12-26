@@ -261,6 +261,12 @@ public class TimeTravel {
         return s == null ? null : s.clones.fxOf(e);
     }
 
+    public static boolean isCloneShielded(Entity e) {
+        TimelineSession s = session;
+        return s != null && s.clones.isShielded(e);
+    }
+
+
     public static Entity entityOfVisit(int visitId) {
         TimelineSession s = session;
         return s == null ? null : s.clones.entityOfVisit(visitId);

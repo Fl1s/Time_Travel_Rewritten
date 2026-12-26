@@ -234,6 +234,7 @@ public final class CloneManager {
             g.wasInvulnerable = sp.isInvulnerable();
             g.shielded = true;
         }
+        sp.noPhysics = true;
         sp.setInvulnerable(true);
         sp.fallDistance = 0;
         sp.setAirSupply(sp.getMaxAirSupply());
@@ -247,13 +248,26 @@ public final class CloneManager {
     private static void unshield(Clone g, long now) {
         g.shielded = false;
         if (!(g.fx.entity() instanceof ServerPlayer sp) || sp.isRemoved()) return;
+        sp.noPhysics = false;
         sp.setInvulnerable(g.wasInvulnerable);
         sp.spawnInvulnerableTime = 0;
         sp.fallDistance = 0;
+        sp.setAirSupply(sp.getMaxAirSupply());
+        sp.clearFire();
         if (g.visit != null) CloneTracks.snapHealth(g.visit, sp, now);
         sp.hurtTime = 0;
         sp.hurtDuration = 0;
         sp.hurtMarked = false;
+    }
+
+    public boolean isShielded(Entity e) {
+        if (e == null) return false;
+        for (Clone g : roots) {
+            if (g.fx.entity() == e) {
+                return g.pendingSkip > 0 || g.shielded || TimeTravel.timelineTick < g.fx.graceUntil;
+            }
+        }
+        return false;
     }
 
     private void start(PendingPiece piece, int delayTicks) {
