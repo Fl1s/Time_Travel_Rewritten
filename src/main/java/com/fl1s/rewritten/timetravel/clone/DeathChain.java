@@ -167,7 +167,7 @@ public final class DeathChain {
             }
         }
         TimeTravel.server.getPlayerList().broadcastSystemMessage(
-                Component.literal("Time paradox: the timeline of " + playerName
+                Component.literal("TIME PARADOX!! The timeline of " + playerName
                         + " collapsed from visit #" + fromVisitId), false);
     }
 }
