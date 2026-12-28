@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.21.1-0.13.7] - 2026-12-28
+
+### Changed
+
+- Even more compact & optimized HUD
+- Neoforge update from 21.1.217 to 21.1.252
+
 ## [1.21.1-0.13.6] - 2026-12-26
 
 ### Fixed

@@ -58,7 +58,8 @@ public final class VehicleContainerJournal {
     }
 
     private static boolean isContainer(Entity e) {
-        return e instanceof MinecartChest || e instanceof ChestBoat;
+        return VehicleJournal.isTracked(e)
+                && e instanceof Container;
     }
 
     private static String snapshot(Container container) {

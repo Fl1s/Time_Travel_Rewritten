@@ -49,7 +49,7 @@ public final class TimelineClient {
 
     private static final ResourceLocation HUD_TEXTURE = ResourceLocation.fromNamespaceAndPath("timetravel_rewritten", "textures/gui/hud.png");
 
-    private static final int TEX_W = 160;
+    private static final int TEX_W = 112;
     private static final int TEX_H = 87;
     private static final int TEX_NORMAL_V = 0;
     private static final int TEX_PREVIEW_V = 34;
@@ -60,14 +60,14 @@ public final class TimelineClient {
     private static final int TEX_ARROW_DOWN_U = 7;
     private static final int TEX_ARROW_DOWN_V = 80;
 
-    private static final int PANEL_W = 160;
+    private static final int PANEL_W = 112;
     private static final int PANEL_H_NORMAL = 34;
     private static final int PANEL_H_PREVIEW = 46;
     private static final int SCREEN_MARGIN = 4;
     private static final int TOP_MARGIN = 10;
 
     private static final int WINDOW_LEFT = 2;
-    private static final int WINDOW_RIGHT = 158;
+    private static final int WINDOW_RIGHT = 110;
     private static final int WINDOW_TOP = 2;
     private static final int WINDOW_BOTTOM_NORMAL = 31;
     private static final int WINDOW_BOTTOM_PREVIEW = 43;
@@ -351,8 +351,10 @@ public final class TimelineClient {
     }
 
     private static void drawCenteredNoShadow(GuiGraphics graphics, Font font, Component text, int cx, int y, int color) {
-        float textScale = 0.85f;
+        float baseScale = 0.85f;
         int w = font.width(text);
+        float maxWidth = PANEL_W - 10;
+        float textScale = (w * baseScale > maxWidth) ? (maxWidth / w) : baseScale;
 
         graphics.pose().pushPose();
         graphics.pose().translate(cx, y, 0);
@@ -388,18 +390,18 @@ public final class TimelineClient {
         int dimTickColor = (COLOR_TICK & 0x00FFFFFF) | (alpha << 24);
         int x0 = cx - width / 2;
 
+        g.fill(x0, y + h - 1, x0 + width, y + h, dimTickColor);
+
         long startTick = center - half;
         long endTick = center + half;
-        long firstTick = Math.max(0, (startTick / 20) * 20);
-        if (firstTick < startTick && firstTick > 0) firstTick += 20;
+        long firstTick = Math.max(0, (startTick / 100) * 100);
+        if (firstTick < startTick && firstTick > 0) firstTick += 100;
 
-        for (long t = firstTick; t <= endTick; t += 20) {
+        for (long t = firstTick; t <= endTick; t += 100) {
             int px = cx + (int) Math.round((t - center) * (width / 2.0) / half);
             if (px < x0 || px >= x0 + width) continue;
 
-            boolean isMajor = (t % 100 == 0);
-            int tickH = isMajor ? 3 : 1;
-            g.fill(px, y + h - tickH, px + 1, y + h, dimTickColor);
+            g.fill(px, y + h - 3, px + 1, y + h - 1, dimTickColor);
         }
     }
 
