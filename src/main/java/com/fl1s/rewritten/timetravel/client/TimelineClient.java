@@ -390,18 +390,18 @@ public final class TimelineClient {
         int dimTickColor = (COLOR_TICK & 0x00FFFFFF) | (alpha << 24);
         int x0 = cx - width / 2;
 
+        g.fill(x0, y + h - 1, x0 + width, y + h, dimTickColor);
+
         long startTick = center - half;
         long endTick = center + half;
-        long firstTick = Math.max(0, (startTick / 20) * 20);
-        if (firstTick < startTick && firstTick > 0) firstTick += 20;
+        long firstTick = Math.max(0, (startTick / 100) * 100);
+        if (firstTick < startTick && firstTick > 0) firstTick += 100;
 
-        for (long t = firstTick; t <= endTick; t += 20) {
+        for (long t = firstTick; t <= endTick; t += 100) {
             int px = cx + (int) Math.round((t - center) * (width / 2.0) / half);
             if (px < x0 || px >= x0 + width) continue;
 
-            boolean isMajor = (t % 100 == 0);
-            int tickH = isMajor ? 3 : 1;
-            g.fill(px, y + h - tickH, px + 1, y + h, dimTickColor);
+            g.fill(px, y + h - 3, px + 1, y + h - 1, dimTickColor);
         }
     }
 
