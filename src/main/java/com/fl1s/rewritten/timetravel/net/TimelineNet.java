@@ -107,6 +107,10 @@ public final class TimelineNet {
         if (pd == null || !pd.getActive()) return;
 
         String error = TimeTravel.jumpTo(targetTick, player.getName().getString());
-        if (error != null) player.displayClientMessage(Component.literal(error), true);
+        if (error != null) {
+            player.displayClientMessage(Component.literal(error), true);
+        } else {
+            player.displayClientMessage(Component.literal("-> " + TimeFormat.format(TimeTravel.timelineTick, TimeTravelConfig.CLIENT.displayTimeInTicks.getAsBoolean())), true);
+        }
     }
 }
