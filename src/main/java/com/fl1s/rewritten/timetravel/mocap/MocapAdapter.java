@@ -4,6 +4,7 @@ import com.fl1s.rewritten.timetravel.data.Skin;
 import com.fl1s.rewritten.timetravel.TimeTravel;
 import com.fl1s.rewritten.timetravel.entity.EntityJournal;
 import com.fl1s.rewritten.timetravel.vehicle.VehicleSpawnJournal;
+import net.minecraft.Util;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.mt1006.mocap.api.impl.controller.MocapControllerImpl;
@@ -26,6 +27,8 @@ import net.mt1006.mocap.mocap.playing.playable.ActiveRecording;
 import net.mt1006.mocap.mocap.recording.RecordingContext;
 import net.mt1006.mocap.mocap.recording.RecordingManager;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -55,6 +58,7 @@ public final class MocapAdapter {
     private static MocapController controller;
     private static final Map<String, MocapActiveRecording> activeRecordings = new ConcurrentHashMap<>();
     private static final Map<String, MocapRecordingFile> recordingFileCache = new ConcurrentHashMap<>();
+    private static final Map<String, MocapPlayerSkin> skinCache = new ConcurrentHashMap<>();
 
     public static void init(MinecraftServer server, boolean hurtPastSelves,
                             boolean trackItems, int entityTrackingDistance) {
@@ -78,6 +82,12 @@ public final class MocapAdapter {
 
             updateEntitiesToTrack(trackItems, entityTrackingDistance);
 
+            try {
+                Class.forName("net.mt1006.mocap.mocap.playing.playback.PlaybackRoot");
+                Class.forName("net.mt1006.mocap.mocap.playing.playable.ActiveRecording");
+            } catch (ClassNotFoundException ignored) {
+            }
+
             TimeTravel.TIMELINE_LOGGER.info("Mocap API controller initialized");
         });
     }
@@ -89,6 +99,36 @@ public final class MocapAdapter {
     public static void reset() {
         activeRecordings.clear();
         recordingFileCache.clear();
+        skinCache.clear();
+    }
+
+    public static void warmupSkin(Skin skin) {
+        if (skin == null) return;
+        Util.ioPool().execute(() -> getCachedSkin(skin));
+    }
+
+    private static MocapPlayerSkin getCachedSkin(Skin skin) {
+        if (skin == null) return MocapPlayerSkin.fromPlayer("");
+        String key = skin.skinType.name() + ":" + skin.value;
+        return skinCache.computeIfAbsent(key, k -> switch (skin.skinType) {
+            case MINESKIN -> MocapPlayerSkin.fromMineSkin(skin.value);
+            case FILE -> MocapPlayerSkin.fromFile(skin.value);
+            default -> MocapPlayerSkin.fromPlayer(skin.value);
+        });
+    }
+
+    private static void touchFilePageCache(String name) {
+        if (TimeTravel.worldFolder == null || name == null || name.isBlank()) return;
+        Path path = TimeTravel.worldFolder.resolve("mocap_files").resolve("recordings").resolve(name + ".mcmocap_rec");
+        Util.ioPool().execute(() -> {
+            if (!Files.exists(path)) return;
+            byte[] buf = new byte[8192];
+            try (var in = Files.newInputStream(path)) {
+                while (in.read(buf) != -1) {
+                }
+            } catch (Exception ignored) {
+            }
+        });
     }
 
     public static void warmupRecordings(Collection<String> names) {
@@ -96,6 +136,7 @@ public final class MocapAdapter {
         for (String name : names) {
             if (name == null || name.isBlank()) continue;
             getRecordingFileCached(name);
+            touchFilePageCache(name);
         }
     }
 
@@ -180,6 +221,7 @@ public final class MocapAdapter {
             MocapRecordingFile file = handle.rec.save(CommandOutput.LOGS, name);
             if (file != null) {
                 recordingFileCache.put(name, file);
+                touchFilePageCache(name);
                 return true;
             }
             return false;
@@ -259,11 +301,7 @@ public final class MocapAdapter {
             return null;
         }
 
-        MocapPlayerSkin mocapSkin = switch (skin.skinType) {
-            case MINESKIN -> MocapPlayerSkin.fromMineSkin(skin.value);
-            case FILE -> MocapPlayerSkin.fromFile(skin.value);
-            default -> MocapPlayerSkin.fromPlayer(skin.value);
-        };
+        MocapPlayerSkin mocapSkin = getCachedSkin(skin);
         MocapModifiers modifiers = MocapModifiers.playerName(nickname).withPlayerSkin(mocapSkin);
         MocapTimeModifiers timeMods = modifiers.getTimeModifiers();
         if (delayTicks > 0) {

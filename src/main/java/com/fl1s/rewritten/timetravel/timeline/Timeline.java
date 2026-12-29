@@ -65,6 +65,9 @@ public final class Timeline {
         if (TimeTravel.timelineSceneManager != null) {
             List<String> recNames = new ArrayList<>();
             TimeTravel.timelineSceneManager.forEachRecordingPlayer(pd -> {
+                if (pd.getSkin() != null) {
+                    MocapAdapter.warmupSkin(pd.getSkin());
+                }
                 for (var v : pd.getVisits()) {
                     for (var p : v.pieces) {
                         if (p.recording != null && !p.recording.isBlank()) {
@@ -190,8 +193,6 @@ public final class Timeline {
         clones.flushPending();
         clones.flushSounds();
 
-        TimeTravel.timelineSceneManager.saveRecordingPlayers();
-        TimeTravel.timelineData.save();
         TimeTravel.broadcastSync();
         TimelineEventBus.fireAfterJump(from, target);
 

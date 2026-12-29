@@ -187,6 +187,9 @@ public class TimeTravel {
 
     //player lifecycle
     public static void onPlayerJoined(ServerPlayer player, PlayerData pd) {
+        if (pd != null && pd.getSkin() != null) {
+            MocapAdapter.warmupSkin(pd.getSkin());
+        }
         if (isLooping && MocapAdapter.isReady() && pd.getCurrentVisit() == null) {
             TimelineSession s = session();
             s.visits.beginVisit(player, pd);
