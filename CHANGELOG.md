@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- hudMode config (extra nether texture is terrible, so its best not to use this config for now)
+
+### Fixed
+
+- Blocks tracking optimization
+- Delays during the first time jumps after RE-ENTERING the game
+
 ## [1.21.1-0.13.7] - 2026-12-28
 
 ### Changed
