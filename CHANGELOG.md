@@ -6,12 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [1.21.1-0.13.8] - 2026-12-30
+## [1.21.1-0.14.0] - 2026-12-30
 
 ### Added
 
-- hudMode config
 - Sleep tracking
+- hudMode config (wip)
 
 ### Fixed
 
