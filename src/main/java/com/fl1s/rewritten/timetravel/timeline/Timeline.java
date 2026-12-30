@@ -43,7 +43,8 @@ public final class Timeline {
 
         TimeTravel.isLooping = true;
         TimeTravel.timelineData.isLooping = true;
-        TimeTravel.dayTimeOrigin = TimeTravel.serverLevel.getDayTime() - TimeTravel.timelineTick;
+        long sleepOffset = CloneTracks.sleepOffsetAt(TimeTravel.timelineTick);
+        TimeTravel.dayTimeOrigin = TimeTravel.serverLevel.getDayTime() - TimeTravel.timelineTick - sleepOffset;
         TimeTravel.timelineData.dayTimeOrigin = TimeTravel.dayTimeOrigin;
 
         MobSpawnJournal.snapshotInitial();
@@ -167,7 +168,8 @@ public final class Timeline {
         TimeTravel.timelineTick = target;
         TimeTravel.timelineData.timelineTick = target;
         if (TimeTravelConfig.SERVER.syncDayTime.getAsBoolean() && TimeTravel.serverLevel.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT)) {
-            TimeTravel.serverLevel.setDayTime(TimeTravel.dayTimeOrigin + target);
+            long sleepOffset = CloneTracks.sleepOffsetAt(target);
+            TimeTravel.serverLevel.setDayTime(TimeTravel.dayTimeOrigin + target + sleepOffset);
         }
         clones.setIdle(false);
 
@@ -244,6 +246,7 @@ public final class Timeline {
         TimeTravel.timelineTick++;
         TimeTravel.timelineData.timelineTick = TimeTravel.timelineTick;
         CloneTracks.pollAll();
+        CloneTracks.applySleepSkipsAll();
         clones.replayEvents();
         TimeTravel.JOURNALS.tickAll();
 

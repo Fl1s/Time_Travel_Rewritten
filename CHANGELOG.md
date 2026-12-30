@@ -10,7 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- hudMode config (nether texture is wip, so its best not to use this config for now)
+- hudMode config
+- Sleep tracking
 
 ### Fixed
 
