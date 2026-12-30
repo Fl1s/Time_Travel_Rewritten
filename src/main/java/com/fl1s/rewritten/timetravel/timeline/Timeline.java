@@ -63,20 +63,7 @@ public final class Timeline {
         TimeTravel.forEachOnlineRecorded(s.visits::beginVisit);
         TimeTravel.JOURNALS.rebuildUpcomingAll();
         if (TimeTravel.timelineSceneManager != null) {
-            List<String> recNames = new ArrayList<>();
-            TimeTravel.timelineSceneManager.forEachRecordingPlayer(pd -> {
-                if (pd.getSkin() != null) {
-                    MocapAdapter.warmupSkin(pd.getSkin());
-                }
-                for (var v : pd.getVisits()) {
-                    for (var p : v.pieces) {
-                        if (p.recording != null && !p.recording.isBlank()) {
-                            recNames.add(p.recording);
-                        }
-                    }
-                }
-            });
-            MocapAdapter.warmupRecordings(recNames);
+            warmupRecordings();
         }
         ProcessJournal.snapshotOrigins(TimeTravel.server.getPlayerList().getPlayers());
         TimeTravel.timelineData.save();
@@ -203,6 +190,25 @@ public final class Timeline {
             TimeTravel.server.getPlayerList().broadcastSystemMessage(Component.literal(msg), false);
         }
         return null;
+    }
+
+    public static void warmupRecordings() {
+        if (TimeTravel.timelineSceneManager == null || !MocapAdapter.isReady()) return;
+
+        List<String> recNames = new ArrayList<>();
+        TimeTravel.timelineSceneManager.forEachRecordingPlayer(pd -> {
+            if (pd.getSkin() != null) {
+                MocapAdapter.warmupSkin(pd.getSkin());
+            }
+            for (var v : pd.getVisits()) {
+                for (var p : v.pieces) {
+                    if (p.recording != null && !p.recording.isBlank()) {
+                        recNames.add(p.recording);
+                    }
+                }
+            }
+        });
+        MocapAdapter.warmupRecordings(recNames);
     }
 
     public void tick() {

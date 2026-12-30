@@ -6,16 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [1.21.1-0.13.8] - 2026-12-29
+## [1.21.1-0.13.8] - 2026-12-30
 
 ### Added
 
-- hudMode config (extra nether texture is terrible, so its best not to use this config for now)
+- hudMode config (extra nether texture is wip, so its best not to use this config for now)
 
 ### Fixed
 
 - Blocks tracking optimization
-- Delays during the first time jumps after RE-ENTERING the game
+- Delays during the first time jumps after re-entering the game
 
 ## [1.21.1-0.13.7] - 2026-12-28
 
