@@ -992,6 +992,12 @@ public final class BlockJournal {
     public static void load() {
         STORE.load();
         STORE.entries().removeIf(e -> e.oldItems == null && e.piston);
+        for (Entry e : STORE.entries()) {
+            if (e.oldItems == null) {
+                oldState(e);
+                newState(e);
+            }
+        }
         rebuildIndex();
         STORE.rebuildUpcoming();
     }

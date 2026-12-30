@@ -47,7 +47,13 @@ public final class TimelineClient {
 
     private static final List<JumpRecord> history = new ArrayList<>();
 
-    private static final ResourceLocation HUD_TEXTURE = ResourceLocation.fromNamespaceAndPath("timetravel_rewritten", "textures/gui/hud.png");
+    private static final ResourceLocation HUD_NORMAL_TEXTURE = ResourceLocation.fromNamespaceAndPath("timetravel_rewritten", "textures/gui/hud.png");
+    //this texture is soo bad omg dont use it now its for the future
+    private static final ResourceLocation HUD_NETHER_TEXTURE = ResourceLocation.fromNamespaceAndPath("timetravel_rewritten", "textures/gui/nether_hud.png");
+
+    private static ResourceLocation getHudTexture() {
+        return TimeTravelConfig.isNetherHud() ? HUD_NETHER_TEXTURE : HUD_NORMAL_TEXTURE;
+    }
 
     private static final int TEX_W = 112;
     private static final int TEX_H = 87;
@@ -333,8 +339,9 @@ public final class TimelineClient {
     }
 
     private static void drawPanel(GuiGraphics graphics, Font font, Component line1, Component line2, boolean previewing, int px, int py, int panelW, int panelH) {
+        ResourceLocation tex = getHudTexture();
         int vOff = previewing ? TEX_PREVIEW_V : TEX_NORMAL_V;
-        graphics.blit(HUD_TEXTURE, px, py, 0, vOff, panelW, panelH, TEX_W, TEX_H);
+        graphics.blit(tex, px, py, 0, vOff, panelW, panelH, TEX_W, TEX_H);
 
         int wb = previewing ? WINDOW_BOTTOM_PREVIEW : WINDOW_BOTTOM_NORMAL;
         graphics.fill(px + WINDOW_LEFT, py + WINDOW_TOP, px + WINDOW_RIGHT, py + wb, WINDOW_FILL);
@@ -347,7 +354,7 @@ public final class TimelineClient {
 
         long previewPos = previewing ? (previewVisual != NO_PREVIEW ? previewVisual : previewTick) : NO_PREVIEW;
         int barY = py + (previewing ? 35 : 25);
-        renderTimelineBar(graphics, HUD_TEXTURE, cx, barY, panelW - 12, displayTick, viewCenterVisual, previewPos, returnTick, previewing);
+        renderTimelineBar(graphics, tex, cx, barY, panelW - 12, displayTick, viewCenterVisual, previewPos, returnTick, previewing);
     }
 
     private static void drawCenteredNoShadow(GuiGraphics graphics, Font font, Component text, int cx, int y, int color) {

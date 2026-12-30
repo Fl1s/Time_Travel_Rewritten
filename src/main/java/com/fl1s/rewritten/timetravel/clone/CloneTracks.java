@@ -81,6 +81,26 @@ public final class CloneTracks {
         if (visit == null) return;
         long tick = TimeTravel.timelineTick;
 
+        if (player.level() == TimeTravel.serverLevel) {
+            long dayTime = player.level().getDayTime();
+            boolean sleeping = player.isSleeping();
+
+            if (visit.sleepStateInit && visit.lastSleeping && !sleeping) {
+                long skipped = dayTime - visit.lastDayTime - 1L;
+
+                if (skipped > 0) {
+                    recordSleepSkip(visit, pd.getName(), tick, skipped);
+                }
+            }
+
+            visit.lastSleeping = sleeping;
+            visit.lastDayTime = dayTime;
+            visit.sleepStateInit = true;
+        } else {
+            visit.sleepStateInit = false;
+            visit.lastSleeping = false;
+        }
+
         int mode = player.gameMode.getGameModeForPlayer().getId();
         boolean flying = player.getAbilities().flying;
         if (visit.lastMode != mode || visit.lastFlying != flying) {
@@ -470,6 +490,113 @@ public final class CloneTracks {
                 }
             }
         }
+    }
+
+    private static void recordSleepSkip(Visit visit, String playerName, long tick, long delta) {
+        TimelineSceneManager scene = TimeTravel.timelineSceneManager;
+
+        if (scene != null) {
+            for (PlayerData candidate : scene.getRecordingPlayers()) {
+                for (Visit existing : candidate.getVisits()) {
+                    if (markSleepSkipObserved(existing, tick)) return;
+                }
+
+                if (markSleepSkipObserved(candidate.getCurrentVisit(), tick)) return;
+            }
+        }
+
+        if (visit.sleepSkips == null) visit.sleepSkips = new ArrayList<>();
+
+        Visit.SleepSkipEvent event = new Visit.SleepSkipEvent(tick, delta);
+        event.observedLive = true;
+        visit.sleepSkips.add(event);
+
+        TimeTravel.TIMELINE_LOGGER.info("[TT-SLEEP] Recorded sleep skip: player={}, tick={}, delta={}", playerName, tick, delta);
+    }
+
+    private static boolean markSleepSkipObserved(Visit visit, long tick) {
+        if (visit == null || visit.sleepSkips == null) return false;
+
+        for (Visit.SleepSkipEvent event : visit.sleepSkips) {
+            if (event.tick == tick) {
+                event.observedLive = true;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static long consumeSleepSkips(Visit visit, long now) {
+        if (visit == null || visit.sleepSkips == null) return 0;
+
+        long delta = 0;
+
+        for (Visit.SleepSkipEvent event : visit.sleepSkips) {
+            if (event.tick != now) continue;
+
+            if (event.observedLive) {
+                event.observedLive = false;
+                continue;
+            }
+
+            if (event.delta > 0) delta += event.delta;
+        }
+
+        return delta;
+    }
+
+    public static void applySleepSkipsAll() {
+        if (!TimeTravel.isLooping || TimeTravel.timelineSceneManager == null || TimeTravel.serverLevel == null) return;
+
+        long now = TimeTravel.timelineTick;
+        long delta = 0;
+
+        for (PlayerData pd : TimeTravel.timelineSceneManager.getRecordingPlayers()) {
+            for (Visit visit : pd.getVisits()) {
+                delta += consumeSleepSkips(visit, now);
+            }
+
+            delta += consumeSleepSkips(pd.getCurrentVisit(), now);
+        }
+
+        if (delta <= 0) return;
+
+        ServerLevel level = TimeTravel.serverLevel;
+        long before = level.getDayTime();
+        level.setDayTime(before + delta);
+
+        TimeTravel.TIMELINE_LOGGER.info("[TT-SLEEP] Replayed sleep skip: tick={}, dayTime={} -> {}, delta={}", now, before, level.getDayTime(), delta);
+    }
+
+    public static long sleepOffsetAt(long target) {
+        TimelineSceneManager scene = TimeTravel.timelineSceneManager;
+        if (scene == null) return 0;
+
+        long offset = 0;
+
+        for (PlayerData pd : scene.getRecordingPlayers()) {
+            for (Visit visit : pd.getVisits()) {
+                if (visit.sleepSkips == null) continue;
+
+                for (Visit.SleepSkipEvent event : visit.sleepSkips) {
+                    if (event.tick <= target && event.delta > 0) {
+                        offset += event.delta;
+                    }
+                }
+            }
+
+            Visit current = pd.getCurrentVisit();
+            if (current != null && current.sleepSkips != null) {
+                for (Visit.SleepSkipEvent event : current.sleepSkips) {
+                    if (event.tick <= target && event.delta > 0) {
+                        offset += event.delta;
+                    }
+                }
+            }
+        }
+
+        return offset;
     }
 
     public static boolean isReservedByClone(UUID id, long now) {

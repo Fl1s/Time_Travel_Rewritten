@@ -43,7 +43,8 @@ public final class Timeline {
 
         TimeTravel.isLooping = true;
         TimeTravel.timelineData.isLooping = true;
-        TimeTravel.dayTimeOrigin = TimeTravel.serverLevel.getDayTime() - TimeTravel.timelineTick;
+        long sleepOffset = CloneTracks.sleepOffsetAt(TimeTravel.timelineTick);
+        TimeTravel.dayTimeOrigin = TimeTravel.serverLevel.getDayTime() - TimeTravel.timelineTick - sleepOffset;
         TimeTravel.timelineData.dayTimeOrigin = TimeTravel.dayTimeOrigin;
 
         MobSpawnJournal.snapshotInitial();
@@ -63,17 +64,7 @@ public final class Timeline {
         TimeTravel.forEachOnlineRecorded(s.visits::beginVisit);
         TimeTravel.JOURNALS.rebuildUpcomingAll();
         if (TimeTravel.timelineSceneManager != null) {
-            List<String> recNames = new ArrayList<>();
-            TimeTravel.timelineSceneManager.forEachRecordingPlayer(pd -> {
-                for (var v : pd.getVisits()) {
-                    for (var p : v.pieces) {
-                        if (p.recording != null && !p.recording.isBlank()) {
-                            recNames.add(p.recording);
-                        }
-                    }
-                }
-            });
-            MocapAdapter.warmupRecordings(recNames);
+            warmupRecordings();
         }
         ProcessJournal.snapshotOrigins(TimeTravel.server.getPlayerList().getPlayers());
         TimeTravel.timelineData.save();
@@ -177,7 +168,8 @@ public final class Timeline {
         TimeTravel.timelineTick = target;
         TimeTravel.timelineData.timelineTick = target;
         if (TimeTravelConfig.SERVER.syncDayTime.getAsBoolean() && TimeTravel.serverLevel.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT)) {
-            TimeTravel.serverLevel.setDayTime(TimeTravel.dayTimeOrigin + target);
+            long sleepOffset = CloneTracks.sleepOffsetAt(target);
+            TimeTravel.serverLevel.setDayTime(TimeTravel.dayTimeOrigin + target + sleepOffset);
         }
         clones.setIdle(false);
 
@@ -190,8 +182,6 @@ public final class Timeline {
         clones.flushPending();
         clones.flushSounds();
 
-        TimeTravel.timelineSceneManager.saveRecordingPlayers();
-        TimeTravel.timelineData.save();
         TimeTravel.broadcastSync();
         TimelineEventBus.fireAfterJump(from, target);
 
@@ -202,6 +192,25 @@ public final class Timeline {
             TimeTravel.server.getPlayerList().broadcastSystemMessage(Component.literal(msg), false);
         }
         return null;
+    }
+
+    public static void warmupRecordings() {
+        if (TimeTravel.timelineSceneManager == null || !MocapAdapter.isReady()) return;
+
+        List<String> recNames = new ArrayList<>();
+        TimeTravel.timelineSceneManager.forEachRecordingPlayer(pd -> {
+            if (pd.getSkin() != null) {
+                MocapAdapter.warmupSkin(pd.getSkin());
+            }
+            for (var v : pd.getVisits()) {
+                for (var p : v.pieces) {
+                    if (p.recording != null && !p.recording.isBlank()) {
+                        recNames.add(p.recording);
+                    }
+                }
+            }
+        });
+        MocapAdapter.warmupRecordings(recNames);
     }
 
     public void tick() {
@@ -237,6 +246,7 @@ public final class Timeline {
         TimeTravel.timelineTick++;
         TimeTravel.timelineData.timelineTick = TimeTravel.timelineTick;
         CloneTracks.pollAll();
+        CloneTracks.applySleepSkipsAll();
         clones.replayEvents();
         TimeTravel.JOURNALS.tickAll();
 

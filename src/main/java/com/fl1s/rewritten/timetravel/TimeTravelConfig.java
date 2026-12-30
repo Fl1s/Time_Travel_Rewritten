@@ -21,6 +21,7 @@ public class TimeTravelConfig {
         public final IntValue hudOffsetY;
         public final BooleanValue oldSfx;
         public final EnumValue<TimeTravelMode> specialMode;
+        public final EnumValue<TimeTravelHud> hudMode;
         public final BooleanValue showTimelineMessages;
 
         private Client(Builder builder) {
@@ -33,6 +34,8 @@ public class TimeTravelConfig {
                     .defineInRange("hudScale", 1.0D, 0.5D, 2.0D);
             hudAnchor = builder.comment("Base screen anchor for the timeline HUD.")
                     .defineEnum("hudAnchor", HudAnchor.TOP_RIGHT);
+            hudMode = builder.comment("Changes the HUD texture.")
+                    .defineEnum("hudMode", TimeTravelHud.DEFAULT);
             hudOffsetX = builder.comment("Horizontal offset.")
                     .defineInRange("hudOffsetX", 0, -2000, 2000);
             hudOffsetY = builder.comment("Vertical offset.")
@@ -180,5 +183,10 @@ public class TimeTravelConfig {
         return CLIENT.specialMode.get() == TimeTravelMode.FLOWER_MAN;
     }
 
+    public static boolean isNetherHud() {
+        return CLIENT.hudMode.get() == TimeTravelHud.NETHER;
+    }
+
     public enum TimeTravelMode {NOTHING, KNIGHT_OF_TIME, FLOWER_MAN}
+    public enum TimeTravelHud {DEFAULT, NETHER}
 }

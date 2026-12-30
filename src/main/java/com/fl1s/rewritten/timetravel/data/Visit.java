@@ -35,6 +35,11 @@ public class Visit {
     public List<HealthChange> healths = new ArrayList<>();
     public float lastHealth = -1.0f;
 
+    public List<SleepSkipEvent> sleepSkips = new ArrayList<>();
+    public transient boolean sleepStateInit;
+    public transient boolean lastSleeping;
+    public transient long lastDayTime;
+
     public Visit() {
     }
 
@@ -104,6 +109,20 @@ public class Visit {
         public AttackEvent(long tick, String target) {
             this.tick = tick;
             this.target = target;
+        }
+    }
+
+    public static final class SleepSkipEvent {
+        public long tick;
+        public long delta;
+        public transient boolean observedLive;
+
+        public SleepSkipEvent() {
+        }
+
+        public SleepSkipEvent(long tick, long delta) {
+            this.tick = tick;
+            this.delta = delta;
         }
     }
 

@@ -35,7 +35,7 @@ public final class CloneManager {
 
     public static final long PENDING_VISIT_WINDOW = 1200;
     public static final int CLONE_SYNC_SKIP_LIMIT = 8000;
-    public static final int CLONE_SKIP_PER_TICK = 40;
+    public static final int CLONE_SKIP_PER_TICK = 150;
     public static final int VANISH_LEAD_TICKS = 32;
     public static final int FLOWER_VANISH_LEAD_TICKS = 64;
 
