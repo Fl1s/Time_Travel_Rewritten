@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.21.1-0.14.1] - 2027-01-02
+
+### Fixed
+
+- Furnace and furnace-like blocks state tracking after re-entering the world
+- Happy new year everyone!!! =3
+
 ## [1.21.1-0.14.0] - 2026-12-30
 
 ### Added

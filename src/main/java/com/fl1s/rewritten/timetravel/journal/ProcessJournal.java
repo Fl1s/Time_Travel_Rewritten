@@ -2,6 +2,7 @@ package com.fl1s.rewritten.timetravel.journal;
 
 import com.fl1s.rewritten.timetravel.TimeTravel;
 import com.fl1s.rewritten.timetravel.data.Levels;
+import com.google.gson.reflect.TypeToken;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
@@ -25,24 +26,25 @@ public final class ProcessJournal {
     private static final int SIM_BUDGET_PER_TICK = 50_000;
     private static final int MAX_SNAPS = 6000;
 
+    public static final class Entry {
+        String dim;
+        int x, y, z;
+        long tick;
+        long seq;
+        int visit = -1;
+        String nbt;
+        boolean event;
+        boolean origin;
+    }
+
     private record Key(String dim, long pos) {
     }
 
-    private static final class Snap {
-        Key key;
-        long tick;
-        long seq;
-        String nbt;
-        boolean event;
-    }
+    private static final Journal<Entry> STORE = new Journal<>("timetravel_rewritten/processes.json",
+            new TypeToken<ArrayList<Entry>>() {
+            }.getType(), e -> e.tick, e -> e.seq, e -> e.visit);
 
-    private static final Map<Key, List<Snap>> snaps = new HashMap<>();
     private static final Set<Key> tracked = new HashSet<>();
-    private static final PriorityQueue<Snap> upcomingEvents = new PriorityQueue<>(
-            Comparator.comparingLong((Snap s) -> s.tick).thenComparingLong(s -> s.seq));
-    private static long nextSeq = 0;
-
-    private static final Map<Key, Snap> origins = new HashMap<>();
     private static final Map<Key, Long> pendingSim = new HashMap<>();
     private static volatile boolean fastSimulating = false;
 
@@ -58,12 +60,16 @@ public final class ProcessJournal {
         return new Key(level.dimension().location().toString(), pos.asLong());
     }
 
-    private static ServerLevel levelOf(Key k) {
-        return TimeTravel.server.getLevel(Levels.key(k.dim()));
+    private static Key key(Entry entry) {
+        return new Key(entry.dim, BlockPos.asLong(entry.x, entry.y, entry.z));
     }
 
-    private static BlockEntity beAt(ServerLevel level, Key k) {
-        BlockPos pos = BlockPos.of(k.pos());
+    private static ServerLevel levelOf(Key key) {
+        return TimeTravel.server.getLevel(Levels.key(key.dim()));
+    }
+
+    private static BlockEntity beAt(ServerLevel level, Key key) {
+        BlockPos pos = BlockPos.of(key.pos());
         if (!level.isLoaded(pos)) return null;
         return level.getBlockEntity(pos);
     }
@@ -80,52 +86,100 @@ public final class ProcessJournal {
         }
     }
 
+    private static Entry createEntry(Key key, BlockEntity be, boolean event, boolean origin, int visit) {
+        Entry entry = new Entry();
+        BlockPos pos = BlockPos.of(key.pos());
+        entry.dim = key.dim();
+        entry.x = pos.getX();
+        entry.y = pos.getY();
+        entry.z = pos.getZ();
+        entry.tick = TimeTravel.timelineTick;
+        entry.seq = STORE.nextSeq();
+        entry.visit = visit;
+        entry.nbt = snapshot(be);
+        entry.event = event;
+        entry.origin = origin;
+        return entry;
+    }
+
+    private static boolean hasOrigin(Key key) {
+        for (Entry entry : STORE.entries()) {
+            if (entry.origin && key(entry).equals(key)) return true;
+        }
+        return false;
+    }
+
     public static void trackIfProcess(ServerLevel level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (!isProcess(be)) return;
-        Key k = key(level, pos);
-        tracked.add(k);
-        if (!origins.containsKey(k)) {
-            Snap origin = new Snap();
-            origin.key = k;
+
+        Key key = key(level, pos);
+        tracked.add(key);
+        if (!hasOrigin(key)) {
+            Entry origin = createEntry(key, be, false, true, -1);
             origin.tick = 0;
             origin.seq = -1;
-            origin.nbt = snapshot(be);
-            origin.event = false;
-            origins.put(k, origin);
+            STORE.entries().add(origin);
+            STORE.markDirty();
         }
     }
 
     public static void recordEvent(ServerLevel level, BlockPos pos) {
+        recordEvent(level, pos, -1);
+    }
+
+    public static void recordEvent(ServerLevel level, BlockPos pos, int visit) {
         BlockEntity be = level.getBlockEntity(pos);
         if (!isProcess(be)) return;
 
-        Key k = key(level, pos);
-        tracked.add(k);
-        addSnap(k, be, true);
+        Key key = key(level, pos);
+        tracked.add(key);
+        if (!hasOrigin(key)) {
+            Entry origin = createEntry(key, be, false, true, -1);
+            origin.tick = 0;
+            origin.seq = -1;
+            STORE.entries().add(origin);
+        }
+
+        addSnapshot(key, be, true, visit);
     }
 
-    private static void addSnap(Key k, BlockEntity be, boolean event) {
+    private static void addSnapshot(Key key, BlockEntity be, boolean event, int visit) {
         String nbt = snapshot(be);
-        List<Snap> list = snaps.computeIfAbsent(k, x -> new ArrayList<>());
+        Entry latest = null;
+        int count = 0;
+        for (Entry entry : STORE.entries()) {
+            if (!key(entry).equals(key) || entry.origin) continue;
+            count++;
+            if (latest == null || entry.tick > latest.tick
+                    || (entry.tick == latest.tick && entry.seq > latest.seq)) {
+                latest = entry;
+            }
+        }
 
-        if (!event && !list.isEmpty() && list.get(list.size() - 1).nbt.equals(nbt)) return;
+        if (!event && latest != null && latest.nbt.equals(nbt)) return;
 
-        Snap s = new Snap();
-        s.key = k;
-        s.tick = TimeTravel.timelineTick;
-        s.seq = nextSeq++;
-        s.nbt = nbt;
-        s.event = event;
-        list.add(s);
-        if (list.size() > MAX_SNAPS) list.subList(0, list.size() - MAX_SNAPS).clear();
+        Entry entry = createEntry(key, be, event, false, visit);
+        STORE.entries().add(entry);
+
+        if (count >= MAX_SNAPS) {
+            List<Entry> history = new ArrayList<>();
+            for (Entry candidate : STORE.entries()) {
+                if (key(candidate).equals(key) && !candidate.origin) history.add(candidate);
+            }
+            history.sort(Comparator.comparingLong((Entry e) -> e.tick).thenComparingLong(e -> e.seq));
+            int remove = history.size() - MAX_SNAPS;
+            if (remove > 0) STORE.entries().removeAll(history.subList(0, remove));
+        }
+
+        STORE.markDirty();
     }
 
     private static void snapshotAll() {
-        for (Key k : new ArrayList<>(tracked)) {
-            ServerLevel level = levelOf(k);
+        for (Key key : new ArrayList<>(tracked)) {
+            ServerLevel level = levelOf(key);
             if (level == null) continue;
-            BlockPos pos = BlockPos.of(k.pos());
+            BlockPos pos = BlockPos.of(key.pos());
             if (!level.isLoaded(pos)) continue;
             BlockEntity be = level.getBlockEntity(pos);
             if (!isProcess(be)) continue;
@@ -134,24 +188,27 @@ public final class ProcessJournal {
             if (be instanceof AbstractFurnaceBlockEntity
                     && state.hasProperty(AbstractFurnaceBlock.LIT)
                     && !state.getValue(AbstractFurnaceBlock.LIT)) {
-                List<Snap> list = snaps.get(k);
-                if (list != null && !list.isEmpty()) {
-                    continue;
+                boolean hasSnapshot = false;
+                for (Entry entry : STORE.entries()) {
+                    if (key(entry).equals(key) && !entry.origin) {
+                        hasSnapshot = true;
+                        break;
+                    }
                 }
+                if (!hasSnapshot) continue;
             }
 
-            addSnap(k, be, false);
+            addSnapshot(key, be, false, -1);
         }
     }
 
     public static void pruneTracked() {
-        tracked.removeIf(k -> {
-            ServerLevel level = levelOf(k);
+        tracked.removeIf(key -> {
+            ServerLevel level = levelOf(key);
             if (level == null) return true;
-            BlockPos pos = BlockPos.of(k.pos());
+            BlockPos pos = BlockPos.of(key.pos());
             if (!level.isLoaded(pos)) return false;
-            BlockEntity be = level.getBlockEntity(pos);
-            return !isProcess(be);
+            return !isProcess(level.getBlockEntity(pos));
         });
     }
 
@@ -173,16 +230,25 @@ public final class ProcessJournal {
     }
 
     public static void tick() {
-        while (!upcomingEvents.isEmpty() && upcomingEvents.peek().tick <= TimeTravel.timelineTick) {
-            Snap s = upcomingEvents.poll();
-            ServerLevel level = levelOf(s.key);
-            if (level == null) continue;
-            BlockEntity be = beAt(level, s.key);
-            if (!isProcess(be)) continue;
-            restore(be, s.nbt);
-            BlockPos pos = BlockPos.of(s.key.pos());
+        List<Entry> deferred = new ArrayList<>();
+        STORE.tick(entry -> {
+            if (!entry.event) return;
+
+            Key key = key(entry);
+            ServerLevel level = levelOf(key);
+            if (level == null || !level.isLoaded(BlockPos.of(key.pos()))) {
+                deferred.add(entry);
+                return;
+            }
+
+            BlockEntity be = beAt(level, key);
+            if (!isProcess(be)) return;
+
+            BlockPos pos = BlockPos.of(key.pos());
+            restore(be, entry.nbt);
             tickBlockEntity(level, pos, level.getBlockState(pos), be);
-        }
+        });
+        STORE.upcoming().addAll(deferred);
 
         if (!pendingSim.isEmpty()) {
             int budget = SIM_BUDGET_PER_TICK;
@@ -197,7 +263,9 @@ public final class ProcessJournal {
                         it.remove();
                         continue;
                     }
-                    BlockEntity be = beAt(level, en.getKey());
+                    BlockPos pos = BlockPos.of(en.getKey().pos());
+                    if (!level.isLoaded(pos)) continue;
+                    BlockEntity be = level.getBlockEntity(pos);
                     if (!isProcess(be)) {
                         it.remove();
                         continue;
@@ -205,7 +273,6 @@ public final class ProcessJournal {
 
                     long remaining = en.getValue();
                     int step = (int) Math.min(remaining, budget);
-                    BlockPos pos = BlockPos.of(en.getKey().pos());
                     for (int i = 0; i < step; i++) {
                         BlockEntity current = level.getBlockEntity(pos);
                         if (!isProcess(current)) break;
@@ -221,13 +288,13 @@ public final class ProcessJournal {
                 fastSimulating = false;
             }
 
-            for (Key k : touched) {
-                ServerLevel level = levelOf(k);
+            for (Key key : touched) {
+                ServerLevel level = levelOf(key);
                 if (level == null) continue;
-                BlockPos pos = BlockPos.of(k.pos());
+                BlockPos pos = BlockPos.of(key.pos());
                 if (!level.isLoaded(pos)) continue;
-                BlockEntity touchedBe = level.getBlockEntity(pos);
-                if (touchedBe != null) syncBlockState(touchedBe);
+                BlockEntity be = level.getBlockEntity(pos);
+                if (be != null) syncBlockState(be);
                 BlockState state = level.getBlockState(pos);
                 level.sendBlockUpdated(pos, state, state, Block.UPDATE_ALL);
             }
@@ -246,56 +313,61 @@ public final class ProcessJournal {
     }
 
     public static void afterJump(long from, long to) {
-        for (Key k : new ArrayList<>(tracked)) {
-            ServerLevel level = levelOf(k);
+        for (Key key : new ArrayList<>(tracked)) {
+            ServerLevel level = levelOf(key);
             if (level == null) continue;
-            BlockEntity be = beAt(level, k);
+            BlockEntity be = beAt(level, key);
             if (!isProcess(be)) continue;
 
             if (to > from) {
-                Snap best = bestEvent(k, from, to);
+                Entry best = bestEvent(key, from, to);
                 if (best != null) {
                     restore(be, best.nbt);
                     long delta = to - best.tick;
-                    if (delta > 0) pendingSim.put(k, delta);
-                    else pendingSim.remove(k);
+                    if (delta > 0) pendingSim.put(key, delta);
+                    else pendingSim.remove(key);
                 } else {
-                    pendingSim.merge(k, to - from, Long::sum);
+                    pendingSim.merge(key, to - from, Long::sum);
                 }
             } else {
-                pendingSim.remove(k);
-                Snap best = bestSnap(k, to);
-                if (best == null) best = origins.get(k);
+                pendingSim.remove(key);
+                Entry best = bestSnapshot(key, to);
+                if (best == null) best = bestOrigin(key);
                 if (best != null) {
                     restore(be, best.nbt);
                     long delta = to - best.tick;
-                    if (delta > 0) {
-                        pendingSim.put(k, delta);
-                    }
+                    if (delta > 0) pendingSim.put(key, delta);
                 }
             }
         }
         rebuildUpcoming();
     }
 
-    private static Snap bestSnap(Key k, long tick) {
-        List<Snap> list = snaps.get(k);
-        if (list == null) return null;
-        Snap best = null;
-        for (Snap s : list) {
-            if (s.tick > tick) continue;
-            if (best == null || s.tick > best.tick || (s.tick == best.tick && s.seq > best.seq)) best = s;
+    private static Entry bestSnapshot(Key key, long tick) {
+        Entry best = null;
+        for (Entry entry : STORE.entries()) {
+            if (!key(entry).equals(key) || entry.tick > tick) continue;
+            if (best == null || entry.tick > best.tick
+                    || (entry.tick == best.tick && entry.seq > best.seq)) best = entry;
         }
         return best;
     }
 
-    private static Snap bestEvent(Key k, long from, long to) {
-        List<Snap> list = snaps.get(k);
-        if (list == null) return null;
-        Snap best = null;
-        for (Snap s : list) {
-            if (!s.event || s.tick <= from || s.tick > to) continue;
-            if (best == null || s.tick > best.tick || (s.tick == best.tick && s.seq > best.seq)) best = s;
+    private static Entry bestOrigin(Key key) {
+        Entry best = null;
+        for (Entry entry : STORE.entries()) {
+            if (!entry.origin || !key(entry).equals(key)) continue;
+            if (best == null || entry.tick > best.tick) best = entry;
+        }
+        return best;
+    }
+
+    private static Entry bestEvent(Key key, long from, long to) {
+        Entry best = null;
+        for (Entry entry : STORE.entries()) {
+            if (!entry.event || !key(entry).equals(key) || entry.tick <= from || entry.tick > to) continue;
+            if (best == null || entry.tick > best.tick
+                    || (entry.tick == best.tick && entry.seq > best.seq)) best = entry;
         }
         return best;
     }
@@ -327,36 +399,50 @@ public final class ProcessJournal {
     }
 
     public static void rebuildUpcoming() {
-        upcomingEvents.clear();
-        for (List<Snap> list : snaps.values()) {
-            for (Snap s : list) {
-                if (s.event && s.tick > TimeTravel.timelineTick) upcomingEvents.add(s);
-            }
+        STORE.upcoming().clear();
+        for (Entry entry : STORE.entries()) {
+            if (entry.event && entry.tick > TimeTravel.timelineTick) STORE.upcoming().add(entry);
         }
     }
 
-    public static void clear() {
-        snaps.clear();
+    public static void eraseVisits(Set<Integer> visitIds) {
+        if (visitIds == null || visitIds.isEmpty()) return;
+        int before = STORE.entries().size();
+        STORE.entries().removeIf(entry -> !entry.origin && visitIds.contains(entry.visit));
+        if (STORE.entries().size() == before) return;
+
+        rebuildTracked();
+        STORE.markDirty();
+        rebuildUpcoming();
+    }
+
+    private static void rebuildTracked() {
         tracked.clear();
-        origins.clear();
-        upcomingEvents.clear();
+        for (Entry entry : STORE.entries()) tracked.add(key(entry));
+    }
+
+    public static void clear() {
+        tracked.clear();
         pendingSim.clear();
-        nextSeq = 0;
+        STORE.clear();
     }
 
     public static void load() {
+        STORE.load();
+        pendingSim.clear();
+        rebuildTracked();
+        rebuildUpcoming();
     }
 
     public static void save() {
+        STORE.save();
     }
 
     public static void saveIfDirty() {
+        STORE.saveIfDirty();
     }
 
     public static void onJump(long from, long to) {
         afterJump(from, to);
-    }
-
-    public static void eraseVisits(Set<Integer> visitIds) {
     }
 }

@@ -8,7 +8,6 @@ import com.fl1s.rewritten.timetravel.compat.VoicechatInteractionCompat;
 import com.fl1s.rewritten.timetravel.data.Clones;
 import com.fl1s.rewritten.timetravel.data.PlayerData;
 import com.fl1s.rewritten.timetravel.journal.BlockJournal;
-import com.fl1s.rewritten.timetravel.journal.ProcessJournal;
 import com.fl1s.rewritten.timetravel.journal.mob.MobJournal;
 import com.fl1s.rewritten.timetravel.journal.mob.MobStateJournal;
 import com.fl1s.rewritten.timetravel.mob.MobBinding;
@@ -49,8 +48,6 @@ public class LifecycleEvent {
 
     public static void onServerStart(MinecraftServer server) {
         TimeTravel.resetSession();
-        ProcessJournal.clear();
-
         TimeTravel.server = server;
         TimeTravel.serverLevel = server.overworld();
         TimeTravel.worldFolder = server.getWorldPath(LevelResource.ROOT);
