@@ -4,6 +4,7 @@ import com.fl1s.rewritten.timetravel.data.Skin;
 import com.fl1s.rewritten.timetravel.TimeTravel;
 import com.fl1s.rewritten.timetravel.entity.EntityJournal;
 import com.fl1s.rewritten.timetravel.timeline.Timeline;
+import com.fl1s.rewritten.timetravel.types.SkinTypes;
 import com.fl1s.rewritten.timetravel.vehicle.VehicleSpawnJournal;
 import net.minecraft.Util;
 import net.minecraft.server.MinecraftServer;
@@ -13,6 +14,7 @@ import net.mt1006.mocap.api.v1.MocapAPI;
 import net.mt1006.mocap.api.v1.controller.MocapController;
 import net.mt1006.mocap.api.v1.controller.MocapPlaybackRoot;
 import net.mt1006.mocap.api.v1.controller.config.MocapPlaybackConfig;
+import net.mt1006.mocap.api.v1.controller.config.MocapPlayerNameHandling;
 import net.mt1006.mocap.api.v1.controller.config.MocapRecordingConfig;
 import net.mt1006.mocap.api.v1.controller.playable.MocapActiveRecording;
 import net.mt1006.mocap.api.v1.controller.playable.MocapRecordingFile;
@@ -30,8 +32,10 @@ import net.mt1006.mocap.mocap.playing.playable.RecordingFile;
 import net.mt1006.mocap.mocap.playing.playback.PlaybackRoot;
 import net.mt1006.mocap.mocap.playing.playable.ActiveRecording;
 import net.mt1006.mocap.mocap.playing.playback.RecordingPlayback;
+import net.mt1006.mocap.mocap.playing.skins.MineSkinSkins;
 import net.mt1006.mocap.mocap.recording.RecordingContext;
 import net.mt1006.mocap.mocap.recording.RecordingManager;
+import net.mt1006.mocap.utils.ProfileUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -115,7 +119,20 @@ public final class MocapAdapter {
 
     public static void warmupSkin(Skin skin) {
         if (skin == null) return;
-        Util.ioPool().execute(() -> getCachedSkin(skin));
+
+        Util.ioPool().execute(() -> {
+            try {
+                getCachedSkin(skin);
+
+                if (skin.skinType == SkinTypes.NAME && skin.value != null && !skin.value.isBlank()) {
+                    ProfileUtils.getProfile(TimeTravel.server, MocapPlayerNameHandling.IGNORE_AND_REPLACE_CASING, skin.value, true);
+                } else if (skin.skinType == SkinTypes.MINESKIN) {
+                    MineSkinSkins.getProperty(skin.value);
+                }
+            } catch (Exception e) {
+                TimeTravel.TIMELINE_LOGGER.error("Failed to warm up mocap skin '{}'", skin.value, e);
+            }
+        });
     }
 
     private static MocapPlayerSkin getCachedSkin(Skin skin) {
