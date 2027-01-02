@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.21.1-0.14.2] - 2027-01-02
+
+### Fixed
+
+- 4-7 second delay when first jumping back in time after re-entering the game
+
 ## [1.21.1-0.14.1] - 2027-01-02
 
 ### Fixed
